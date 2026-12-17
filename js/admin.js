@@ -1,0 +1,393 @@
+/* =========================================================
+   ADMIN PANEL — admin.js
+   Semua aksi tulis (simpan/hapus/upload) memerlukan token login
+   yang didapat dari aksi 'login' dan disimpan di localStorage
+   (aman di sini karena ini halaman statis biasa, bukan artifact).
+========================================================= */
+
+let TOKEN = localStorage.getItem("admin_token") || "";
+
+const PROFIL_KEYS = ["NamaSekolah", "NPSN", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
+const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian"];
+
+// Definisi tiap jenis data yang dikelola lewat CRUD generik
+const RESOURCES = {
+  berita: {
+    sheet: "Berita", idField: "ID", listAction: "beritaAdmin", title: "Berita",
+    columns: [
+      { key: "Judul", label: "Judul", type: "text", required: true },
+      { key: "Tanggal", label: "Tanggal", type: "date" },
+      { key: "Gambar", label: "Gambar", type: "image" },
+      { key: "Isi", label: "Isi Berita", type: "textarea", full: true },
+      { key: "Penulis", label: "Penulis", type: "text" },
+      { key: "Status", label: "Status", type: "select", options: ["Publish", "Draft"] }
+    ],
+    tableColumns: ["Judul", "Tanggal", "Status"]
+  },
+  galeri: {
+    sheet: "Galeri", idField: "ID", listAction: "galeri", title: "Foto Galeri",
+    columns: [
+      { key: "Judul", label: "Judul", type: "text", required: true },
+      { key: "Kategori", label: "Kategori", type: "text" },
+      { key: "Tanggal", label: "Tanggal", type: "date" },
+      { key: "URLGambar", label: "Foto", type: "image", required: true, full: true }
+    ],
+    tableColumns: ["Judul", "Kategori", "Tanggal"]
+  },
+  pegawai: {
+    sheet: "Pegawai", idField: "ID", listAction: "pegawaiAdmin", title: "Pegawai",
+    columns: [
+      { key: "Nama", label: "Nama", type: "text", required: true },
+      { key: "NIP", label: "NIP", type: "text" },
+      { key: "Jabatan", label: "Jabatan", type: "text" },
+      { key: "FotoURL", label: "Foto", type: "image", full: true },
+      { key: "Status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"] }
+    ],
+    tableColumns: ["Nama", "Jabatan", "Status"]
+  },
+  alumni: {
+    sheet: "Alumni", idField: "ID", listAction: "alumni", title: "Alumni",
+    columns: [
+      { key: "Nama", label: "Nama", type: "text", required: true },
+      { key: "TahunLulus", label: "Tahun Lulus", type: "number" },
+      { key: "KeteranganSaatIni", label: "Keterangan Saat Ini", type: "text" },
+      { key: "FotoURL", label: "Foto", type: "image", full: true },
+      { key: "Testimoni", label: "Testimoni", type: "textarea", full: true }
+    ],
+    tableColumns: ["Nama", "TahunLulus", "KeteranganSaatIni"]
+  }
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (!API_URL || API_URL.indexOf("ISI_URL_") === 0) {
+    document.getElementById("login-alert").innerHTML = alertBox("err", "API_URL belum diisi di js/config.js.");
+    return;
+  }
+  if (TOKEN) showDashboard();
+  initLoginForm();
+  initSidebar();
+  initLogout();
+  initProfilForm();
+  initPasswordForm();
+  initAddButtons();
+});
+
+/* ---------------- HELPERS API ---------------- */
+async function apiGet(action, params = {}) {
+  const qs = new URLSearchParams({ action, ...params }).toString();
+  const res = await fetch(`${API_URL}?${qs}`);
+  return res.json();
+}
+async function apiPost(payload) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ token: TOKEN, ...payload })
+  });
+  return res.json();
+}
+function alertBox(kind, text) {
+  return `<div class="alert alert--${kind}">${escapeHTML(text)}</div>`;
+}
+function escapeHTML(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* ---------------- LOGIN / LOGOUT ---------------- */
+function initLoginForm() {
+  const form = document.getElementById("login-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById("login-alert");
+    alertEl.innerHTML = "";
+    const data = await apiPost({
+      action: "login",
+      username: form.username.value.trim(),
+      password: form.password.value
+    });
+    if (data.success) {
+      TOKEN = data.token;
+      localStorage.setItem("admin_token", TOKEN);
+      showDashboard();
+    } else {
+      alertEl.innerHTML = alertBox("err", data.message || "Login gagal.");
+    }
+  });
+}
+
+function initLogout() {
+  document.getElementById("logout-btn").addEventListener("click", () => {
+    localStorage.removeItem("admin_token");
+    TOKEN = "";
+    location.reload();
+  });
+}
+
+function showDashboard() {
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("admin-shell").style.display = "grid";
+  loadProfilForm();
+  Object.keys(RESOURCES).forEach(loadResource);
+}
+
+/* ---------------- SIDEBAR NAV ---------------- */
+function initSidebar() {
+  const buttons = document.querySelectorAll(".admin-nav button");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      buttons.forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
+      document.getElementById(btn.dataset.panel).classList.add("is-active");
+    });
+  });
+}
+
+/* ---------------- PROFIL & KONTAK ---------------- */
+async function loadProfilForm() {
+  const data = await apiGet("all");
+  const profil = data.profil || {};
+  const settings = data.settings || {};
+  const form = document.getElementById("profil-form");
+  [...PROFIL_KEYS, ...SETTINGS_KEYS].forEach((key) => {
+    const input = form.querySelector(`[name="${key}"]`);
+    if (input) input.value = (PROFIL_KEYS.includes(key) ? profil[key] : settings[key]) || "";
+  });
+  const schoolName = profil.NamaSekolah;
+  if (schoolName) {
+    document.querySelectorAll("[data-nama-sekolah]").forEach((el) => (el.textContent = schoolName));
+  }
+}
+
+function initProfilForm() {
+  const form = document.getElementById("profil-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById("profil-alert");
+    alertEl.innerHTML = "";
+    const profilValues = {};
+    const settingsValues = {};
+    PROFIL_KEYS.forEach((k) => (profilValues[k] = form.querySelector(`[name="${k}"]`).value));
+    SETTINGS_KEYS.forEach((k) => (settingsValues[k] = form.querySelector(`[name="${k}"]`).value));
+
+    const r1 = await apiPost({ action: "saveKeyValue", sheet: "Profil", values: profilValues });
+    const r2 = await apiPost({ action: "saveKeyValue", sheet: "Settings", values: settingsValues });
+
+    if (r1.success && r2.success) {
+      alertEl.innerHTML = alertBox("ok", "Perubahan berhasil disimpan.");
+    } else {
+      alertEl.innerHTML = alertBox("err", r1.message || r2.message || "Gagal menyimpan.");
+    }
+  });
+}
+
+/* ---------------- GANTI PASSWORD ---------------- */
+function initPasswordForm() {
+  const form = document.getElementById("password-form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById("akun-alert");
+    alertEl.innerHTML = "";
+    const data = await apiPost({
+      action: "changePassword",
+      oldPassword: form.oldPassword.value,
+      newPassword: form.newPassword.value
+    });
+    if (data.success) {
+      alertEl.innerHTML = alertBox("ok", "Password berhasil diganti.");
+      form.reset();
+    } else {
+      alertEl.innerHTML = alertBox("err", data.message || "Gagal mengganti password.");
+    }
+  });
+}
+
+/* ---------------- CRUD GENERIK (Berita/Galeri/Pegawai/Alumni) ---------------- */
+function initAddButtons() {
+  document.querySelectorAll("[data-add]").forEach((btn) => {
+    btn.addEventListener("click", () => openForm(btn.dataset.add, null));
+  });
+}
+
+async function loadResource(key) {
+  const res = RESOURCES[key];
+  const items = await apiGet(res.listAction, res.listAction.endsWith("Admin") ? { token: TOKEN } : {});
+  renderTable(key, Array.isArray(items) ? items : []);
+}
+
+function renderTable(key, items) {
+  const res = RESOURCES[key];
+  const container = document.getElementById(`table-${key}`);
+  if (!items.length) {
+    container.innerHTML = `<div class="empty-state">Belum ada data ${res.title.toLowerCase()}.</div>`;
+    return;
+  }
+  const imageCol = res.columns.find((c) => c.type === "image");
+  container.innerHTML = `
+    <table class="admin-table">
+      <thead><tr>
+        ${imageCol ? "<th></th>" : ""}
+        ${res.tableColumns.map((c) => `<th>${c}</th>`).join("")}
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${items.map((item) => `
+          <tr>
+            ${imageCol ? `<td><img class="thumb" src="${escapeHTML(item[imageCol.key] || "")}" alt=""></td>` : ""}
+            ${res.tableColumns.map((c) => `<td>${escapeHTML(item[c] ?? "")}</td>`).join("")}
+            <td class="row-actions">
+              <button class="action-edit" data-edit="${key}" data-id="${item[res.idField]}">Edit</button>
+              <button class="action-delete" data-del="${key}" data-id="${item[res.idField]}">Hapus</button>
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+
+  container.querySelectorAll("[data-edit]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const item = items.find((it) => String(it[res.idField]) === b.dataset.id);
+      openForm(key, item);
+    })
+  );
+  container.querySelectorAll("[data-del]").forEach((b) =>
+    b.addEventListener("click", () => deleteItem(key, b.dataset.id))
+  );
+}
+
+function openForm(key, item) {
+  const res = RESOURCES[key];
+  const container = document.getElementById(`form-${key}`);
+  const isEdit = !!item;
+
+  container.innerHTML = `
+    <div class="form-panel">
+      <h3>${isEdit ? "Edit" : "Tambah"} ${res.title}</h3>
+      <div class="crud-alert"></div>
+      <form data-resource="${key}">
+        <div class="form-grid">
+          ${res.columns.map((col) => fieldHTML(col, item)).join("")}
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Simpan</button>
+          <button type="button" class="btn btn--outline" data-cancel>Batal</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  const form = container.querySelector("form");
+  res.columns.filter((c) => c.type === "image").forEach((col) => wireImageField(form, col));
+  form.querySelector("[data-cancel]").addEventListener("click", () => (container.innerHTML = ""));
+  form.addEventListener("submit", (e) => submitForm(e, key, item, res));
+}
+
+function fieldHTML(col, item) {
+  const value = item ? (item[col.key] ?? "") : "";
+  const widthClass = col.full ? "field--full" : "";
+
+  if (col.type === "textarea") {
+    return `<div class="field ${widthClass}"><label>${col.label}</label><textarea name="${col.key}" rows="4">${escapeHTML(value)}</textarea></div>`;
+  }
+  if (col.type === "select") {
+    return `<div class="field ${widthClass}"><label>${col.label}</label>
+      <select name="${col.key}">${col.options.map((o) => `<option value="${o}" ${value === o ? "selected" : ""}>${o}</option>`).join("")}</select>
+    </div>`;
+  }
+  if (col.type === "image") {
+    return `<div class="field ${widthClass}">
+      <label>${col.label}</label>
+      <div class="img-field">
+        <img class="img-preview" src="${escapeHTML(value)}" alt="">
+        <div>
+          <input type="file" accept="image/*" data-image-input="${col.key}">
+          <div class="upload-status" data-image-status="${col.key}"></div>
+        </div>
+      </div>
+      <input type="hidden" name="${col.key}" value="${escapeHTML(value)}">
+    </div>`;
+  }
+  return `<div class="field ${widthClass}"><label>${col.label}</label><input name="${col.key}" type="${col.type}" value="${escapeHTML(value)}" ${col.required ? "required" : ""}></div>`;
+}
+
+function wireImageField(form, col) {
+  const fileInput = form.querySelector(`[data-image-input="${col.key}"]`);
+  const statusEl = form.querySelector(`[data-image-status="${col.key}"]`);
+  const hiddenInput = form.querySelector(`[name="${col.key}"]`);
+  const previewImg = fileInput.closest(".img-field").querySelector(".img-preview");
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    statusEl.textContent = "Mengompres & mengunggah...";
+    try {
+      const { base64, mimeType, filename } = await compressImage(file);
+      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename });
+      if (data.success) {
+        hiddenInput.value = data.url;
+        previewImg.src = data.url;
+        statusEl.textContent = "Berhasil diunggah.";
+      } else {
+        statusEl.textContent = "Gagal: " + (data.message || "tidak diketahui.");
+      }
+    } catch (err) {
+      statusEl.textContent = "Gagal memproses gambar: " + err.message;
+    }
+  });
+}
+
+// Perkecil gambar di browser dulu sebelum diunggah (hemat kuota & lebih cepat dibuka)
+function compressImage(file, maxWidth = 1200, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file."));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("File bukan gambar yang valid."));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve({
+          base64: dataUrl.split(",")[1],
+          mimeType: "image/jpeg",
+          filename: file.name.replace(/\.[^.]+$/, "") + ".jpg"
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitForm(e, key, item, res) {
+  e.preventDefault();
+  const form = e.target;
+  const alertEl = form.closest(".form-panel").querySelector(".crud-alert");
+  const rowData = {};
+  res.columns.forEach((col) => (rowData[col.key] = form.querySelector(`[name="${col.key}"]`).value));
+  if (item) rowData[res.idField] = item[res.idField];
+
+  const data = await apiPost({ action: "saveRow", sheet: res.sheet, idField: res.idField, row: rowData });
+  if (data.success) {
+    document.getElementById(`form-${key}`).innerHTML = "";
+    loadResource(key);
+  } else {
+    alertEl.innerHTML = alertBox("err", data.message || "Gagal menyimpan data.");
+  }
+}
+
+async function deleteItem(key, id) {
+  const res = RESOURCES[key];
+  if (!confirm(`Hapus data ${res.title.toLowerCase()} ini? Tindakan tidak bisa dibatalkan.`)) return;
+  const data = await apiPost({ action: "deleteRow", sheet: res.sheet, idField: res.idField, id });
+  if (data.success) {
+    loadResource(key);
+  } else {
+    alert(data.message || "Gagal menghapus data.");
+  }
+}

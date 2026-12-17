@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Website Sekolah</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+
+<!-- ===== LAYAR LOGIN ===== -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <h1>Admin Panel</h1>
+    <p class="sub">Masuk untuk mengelola konten website sekolah.</p>
+    <div id="login-alert"></div>
+    <form id="login-form">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn--primary" style="width:100%;justify-content:center;">Masuk</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="admin-shell" class="admin-shell" style="display:none;">
+  <aside class="admin-sidebar">
+    <h1>Admin Panel</h1>
+    <p class="sub" data-nama-sekolah>Website Sekolah</p>
+    <ul class="admin-nav">
+      <li><button data-panel="panel-profil" class="is-active">Profil &amp; Kontak</button></li>
+      <li><button data-panel="panel-berita">Berita</button></li>
+      <li><button data-panel="panel-galeri">Galeri</button></li>
+      <li><button data-panel="panel-pegawai">Pegawai</button></li>
+      <li><button data-panel="panel-alumni">Alumni</button></li>
+      <li><button data-panel="panel-akun">Akun Saya</button></li>
+    </ul>
+    <button id="logout-btn" class="logout-btn">Keluar</button>
+  </aside>
+
+  <main class="admin-main">
+
+    <!-- ===== PROFIL & KONTAK ===== -->
+    <section id="panel-profil" class="admin-panel is-active">
+      <div class="admin-panel-head">
+        <div>
+          <h2>Profil &amp; Kontak</h2>
+          <p>Teks profil, visi-misi, kontak, dan tautan yang tampil di halaman utama.</p>
+        </div>
+      </div>
+      <div id="profil-alert"></div>
+      <form id="profil-form">
+        <div class="form-panel">
+          <h3>Profil Sekolah</h3>
+          <div class="form-grid">
+            <div class="field"><label>Nama Sekolah</label><input name="NamaSekolah" type="text"></div>
+            <div class="field"><label>NPSN</label><input name="NPSN" type="text"></div>
+            <div class="field field--full"><label>Sejarah</label><textarea name="Sejarah" rows="4"></textarea></div>
+            <div class="field field--full"><label>Visi</label><textarea name="Visi" rows="2"></textarea></div>
+            <div class="field field--full"><label>Misi (satu baris per poin)</label><textarea name="Misi" rows="4"></textarea></div>
+          </div>
+        </div>
+        <div class="form-panel">
+          <h3>Kontak</h3>
+          <div class="form-grid">
+            <div class="field field--full"><label>Alamat</label><input name="Alamat" type="text"></div>
+            <div class="field"><label>Telepon</label><input name="Telepon" type="text"></div>
+            <div class="field"><label>Email</label><input name="Email" type="email"></div>
+          </div>
+        </div>
+        <div class="form-panel">
+          <h3>Pengaturan Tambahan</h3>
+          <div class="form-grid">
+            <div class="field field--full"><label>URL Embed Google Maps</label><input name="GoogleMapsEmbedURL" type="text"></div>
+            <div class="field"><label>Instagram</label><input name="Instagram" type="text"></div>
+            <div class="field"><label>Facebook</label><input name="Facebook" type="text"></div>
+            <div class="field"><label>YouTube</label><input name="YouTube" type="text"></div>
+            <div class="field"><label>Email Panitia PPDB</label><input name="EmailPPDB" type="email"></div>
+            <div class="field"><label>Link Presensi Guru</label><input name="LinkPresensiGuru" type="text"></div>
+            <div class="field"><label>Link e-Rapor</label><input name="LinkERapor" type="text"></div>
+            <div class="field"><label>Link Browser Ujian</label><input name="LinkUjian" type="text"></div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn--primary">Simpan Perubahan</button>
+      </form>
+    </section>
+
+    <!-- ===== BERITA ===== -->
+    <section id="panel-berita" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Berita</h2><p>Kelola berita dan pengumuman sekolah.</p></div>
+        <button class="btn btn--outline" data-add="berita">+ Tambah Berita</button>
+      </div>
+      <div id="form-berita"></div>
+      <div id="table-berita"></div>
+    </section>
+
+    <!-- ===== GALERI ===== -->
+    <section id="panel-galeri" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Galeri</h2><p>Unggah dan kelola foto kegiatan sekolah.</p></div>
+        <button class="btn btn--outline" data-add="galeri">+ Tambah Foto</button>
+      </div>
+      <div id="form-galeri"></div>
+      <div id="table-galeri"></div>
+    </section>
+
+    <!-- ===== PEGAWAI ===== -->
+    <section id="panel-pegawai" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Pegawai</h2><p>Kelola data guru dan staf sekolah.</p></div>
+        <button class="btn btn--outline" data-add="pegawai">+ Tambah Pegawai</button>
+      </div>
+      <div id="form-pegawai"></div>
+      <div id="table-pegawai"></div>
+    </section>
+
+    <!-- ===== ALUMNI ===== -->
+    <section id="panel-alumni" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Alumni</h2><p>Kelola data alumni sekolah.</p></div>
+        <button class="btn btn--outline" data-add="alumni">+ Tambah Alumni</button>
+      </div>
+      <div id="form-alumni"></div>
+      <div id="table-alumni"></div>
+    </section>
+
+    <!-- ===== AKUN SAYA ===== -->
+    <section id="panel-akun" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Akun Saya</h2><p>Ganti password login admin.</p></div>
+      </div>
+      <div id="akun-alert"></div>
+      <form id="password-form" class="form-panel" style="max-width:420px;">
+        <div class="field"><label>Password Lama</label><input name="oldPassword" type="password" required></div>
+        <div class="field"><label>Password Baru</label><input name="newPassword" type="password" required minlength="6"></div>
+        <button type="submit" class="btn btn--primary">Ganti Password</button>
+      </form>
+    </section>
+
+  </main>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
