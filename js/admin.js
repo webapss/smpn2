@@ -27,7 +27,7 @@ const RESOURCES = {
     tableColumns: ["Judul", "Tanggal", "Status"]
   },
   galeri: {
-    sheet: "Galeri", idField: "ID", listAction: "galeri", title: "Foto Galeri",
+    sheet: "Galeri", idField: "ID", listAction: "galeriAdmin", title: "Foto Galeri",
     columns: [
       { key: "Judul", label: "Judul", type: "text", required: true },
       { key: "Kategori", label: "Kategori", type: "text" },
@@ -48,7 +48,7 @@ const RESOURCES = {
     tableColumns: ["Nama", "Jabatan", "Status"]
   },
   alumni: {
-    sheet: "Alumni", idField: "ID", listAction: "alumni", title: "Alumni",
+    sheet: "Alumni", idField: "ID", listAction: "alumniAdmin", title: "Alumni",
     columns: [
       { key: "Nama", label: "Nama", type: "text", required: true },
       { key: "TahunLulus", label: "Tahun Lulus", type: "number" },
@@ -164,20 +164,22 @@ function initSidebar() {
 
 /* ---------------- PROFIL & KONTAK ---------------- */
 async function loadProfilForm() {
-  const data = await apiGet("all");
+  const [data, rawProfil] = await Promise.all([apiGet("all"), apiGet("profilAdmin", { token: TOKEN })]);
   const profil = data.profil || {};
   const settings = data.settings || {};
   const form = document.getElementById("profil-form");
   [...PROFIL_KEYS, ...SETTINGS_KEYS].forEach((key) => {
     const input = form.querySelector(`[name="${key}"]`);
     if (!input) return;
-    const value = (PROFIL_KEYS.includes(key) ? profil[key] : settings[key]) || "";
+    // LogoURL disimpan sebagai ID file mentah di hidden input (dari profilAdmin),
+    // supaya kalau disimpan ulang tanpa ganti foto, ID-nya tidak tertimpa data URI.
+    const value = key === "LogoURL" ? (rawProfil.LogoURL || "") : (PROFIL_KEYS.includes(key) ? profil[key] : settings[key]) || "";
     input.value = value;
     if (richEditors[key]) richEditors[key].root.innerHTML = value;
   });
 
   const logoPreview = document.getElementById("preview-LogoURL");
-  if (logoPreview) logoPreview.src = profil.LogoURL || "";
+  if (logoPreview) logoPreview.src = profil.LogoURL || ""; // versi sudah diresolusi (data URI), untuk pratinjau
 
   const schoolName = profil.NamaSekolah;
   if (schoolName) {
@@ -196,10 +198,10 @@ function initLogoUpload() {
     statusEl.textContent = "Mengompres & mengunggah...";
     try {
       const { base64, mimeType, filename } = await compressImage(file, 500, 0.9);
-      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename });
+      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename, category: "profil" });
       if (data.success) {
-        document.querySelector('#profil-form [name="LogoURL"]').value = data.url;
-        previewImg.src = data.url;
+        document.querySelector('#profil-form [name="LogoURL"]').value = data.id;
+        previewImg.src = `data:${mimeType};base64,${base64}`;
         statusEl.textContent = "Berhasil diunggah. Klik \"Simpan Perubahan\" untuk menerapkan.";
       } else {
         statusEl.textContent = "Gagal: " + (data.message || "tidak diketahui.");
@@ -262,7 +264,7 @@ function initAddButtons() {
 
 async function loadResource(key) {
   const res = RESOURCES[key];
-  const items = await apiGet(res.listAction, res.listAction.endsWith("Admin") ? { token: TOKEN } : {});
+  const items = await apiGet(res.listAction, { token: TOKEN });
   renderTable(key, Array.isArray(items) ? items : []);
 }
 
@@ -284,7 +286,7 @@ function renderTable(key, items) {
       <tbody>
         ${items.map((item) => `
           <tr>
-            ${imageCol ? `<td><img class="thumb" src="${escapeHTML(item[imageCol.key] || "")}" alt=""></td>` : ""}
+            ${imageCol ? `<td><img class="thumb" src="${escapeHTML(item[imageCol.key + "Preview"] || "")}" alt=""></td>` : ""}
             ${res.tableColumns.map((c) => `<td>${escapeHTML(item[c] ?? "")}</td>`).join("")}
             <td class="row-actions">
               <button class="action-edit" data-edit="${key}" data-id="${item[res.idField]}">Edit</button>
@@ -329,7 +331,7 @@ function openForm(key, item) {
   `;
 
   const form = container.querySelector("form");
-  res.columns.filter((c) => c.type === "image").forEach((col) => wireImageField(form, col));
+  res.columns.filter((c) => c.type === "image").forEach((col) => wireImageField(form, col, key));
   res.columns.filter((c) => c.type === "richtext").forEach((col) => wireRichTextField(form, col));
   form.querySelector("[data-cancel]").addEventListener("click", () => (container.innerHTML = ""));
   form.addEventListener("submit", (e) => submitForm(e, key, item, res));
@@ -355,10 +357,11 @@ function fieldHTML(col, item) {
     </div>`;
   }
   if (col.type === "image") {
+    const previewValue = item ? (item[col.key + "Preview"] || "") : "";
     return `<div class="field ${widthClass}">
       <label>${col.label}</label>
       <div class="img-field">
-        <img class="img-preview" src="${escapeHTML(value)}" alt="">
+        <img class="img-preview" src="${escapeHTML(previewValue)}" alt="">
         <div>
           <input type="file" accept="image/*" data-image-input="${col.key}">
           <div class="upload-status" data-image-status="${col.key}"></div>
@@ -370,7 +373,7 @@ function fieldHTML(col, item) {
   return `<div class="field ${widthClass}"><label>${col.label}</label><input name="${col.key}" type="${col.type}" value="${escapeHTML(value)}" ${col.required ? "required" : ""}></div>`;
 }
 
-function wireImageField(form, col) {
+function wireImageField(form, col, category) {
   const fileInput = form.querySelector(`[data-image-input="${col.key}"]`);
   const statusEl = form.querySelector(`[data-image-status="${col.key}"]`);
   const hiddenInput = form.querySelector(`[name="${col.key}"]`);
@@ -382,10 +385,10 @@ function wireImageField(form, col) {
     statusEl.textContent = "Mengompres & mengunggah...";
     try {
       const { base64, mimeType, filename } = await compressImage(file);
-      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename });
+      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename, category });
       if (data.success) {
-        hiddenInput.value = data.url;
-        previewImg.src = data.url;
+        hiddenInput.value = data.id; // disimpan ke sheet sebagai ID file, bukan URL
+        previewImg.src = `data:${mimeType};base64,${base64}`; // pratinjau dari data yang sudah ada di browser
         statusEl.textContent = "Berhasil diunggah.";
       } else {
         statusEl.textContent = "Gagal: " + (data.message || "tidak diketahui.");
