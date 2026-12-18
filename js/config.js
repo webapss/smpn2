@@ -3,4 +3,4 @@
  * (didapat setelah Deploy > New deployment > Web app di Apps Script).
  * Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
  */
-const API_URL = "https://script.google.com/macros/s/AKfycbzj3tBlPsagdcV9rzt2PoovV0ztJwvUNzd1AFD5RNsy5cZ1NnC037JZHrOqn3vJ30Y/exec";
+const API_URL = "ISI_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI";

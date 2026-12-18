@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
 <header class="nav">
   <div class="wrap">
     <a href="#beranda" class="nav__brand">
@@ -236,7 +237,7 @@
 <footer class="footer">
   <div class="wrap">
     <span data-nama-sekolah>SMP Negeri 2 Krui</span>
-    <span>&copy; <span id="tahun"></span> — Develop by Administrator</span>
+    <span>&copy; <span id="tahun"></span> — Dibuat dengan Google Apps Script &amp; GitHub Pages</span>
   </div>
 </footer>
 
@@ -251,6 +252,7 @@
 </div>
 
 <script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
+<div id="gallery-lightbox" class="gallery-lightbox" aria-hidden="true"><button type="button" class="gallery-lightbox-close" aria-label="Tutup">×</button><img id="gallery-lightbox-image" src="" alt=""><div id="gallery-lightbox-caption"></div></div>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 </body>

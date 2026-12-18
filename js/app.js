@@ -184,11 +184,11 @@ function renderGaleri(list) {
     return;
   }
   el.innerHTML = list.slice(0, 8).map((g) => `
-    <figure class="card">
-      <div class="card__media">
-        ${g.URLGambar ? `<img src="${escapeAttr(g.URLGambar)}" alt="${escapeAttr(g.Judul || "")}" loading="lazy" onerror="this.parentElement.style.display='none'">` : ""}
-      </div>
-      <figcaption class="galeri__caption">${escapeHTML(g.Judul || "")}</figcaption>
+    <figure class="card gallery-card">
+      <button type="button" class="gallery-photo-button" data-gallery-photo="${escapeAttr(g.URLGambar || '')}" data-gallery-title="${escapeAttr(g.Judul || '')}" data-gallery-category="${escapeAttr(g.Kategori || '')}" aria-label="Lihat foto ${escapeAttr(g.Judul || '')}">
+        <div class="card__media">${g.URLGambar ? `<img src="${escapeAttr(g.URLGambar)}" alt="${escapeAttr(g.Judul || "")}" loading="lazy" onerror="this.parentElement.style.display='none'">` : ""}</div>
+      </button>
+      <figcaption class="galeri__caption">${escapeHTML(g.Judul || "")} ${g.Kategori ? `<span class="gallery-category">${escapeHTML(g.Kategori)}</span>` : ''}</figcaption>
     </figure>
   `).join("");
 }
@@ -385,3 +385,22 @@ function escapeHTML(str) {
 function escapeAttr(str) {
   return escapeHTML(str).replace(/"/g, "&quot;");
 }
+
+
+// Galeri: klik foto untuk melihat pratinjau ukuran besar.
+document.addEventListener("click", (event) => {
+  const trigger = event.target.closest("[data-gallery-photo]");
+  if (trigger && trigger.dataset.galleryPhoto) {
+    const modal = document.getElementById("gallery-lightbox");
+    if (!modal) return;
+    document.getElementById("gallery-lightbox-image").src = trigger.dataset.galleryPhoto;
+    const category = trigger.dataset.galleryCategory;
+    document.getElementById("gallery-lightbox-caption").textContent = trigger.dataset.galleryTitle + (category ? " · " + category : "");
+    modal.classList.add("is-open"); modal.setAttribute("aria-hidden", "false");
+  }
+  if (event.target.id === "gallery-lightbox" || event.target.closest(".gallery-lightbox-close")) {
+    const modal = document.getElementById("gallery-lightbox");
+    modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true");
+  }
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { const modal = document.getElementById("gallery-lightbox"); if (modal) { modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true"); } } });

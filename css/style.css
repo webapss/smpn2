@@ -316,3 +316,15 @@ p { margin: 0; }
 /* ================= FOOTER ================= */
 .footer { background: var(--teal-900); color: rgba(255,255,255,.6); padding: 32px 0; font-size: 0.85rem; }
 .footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+
+/* Galeri lightbox dan label kategori */
+.gallery-photo-button { display:block; width:100%; padding:0; border:0; background:transparent; cursor:zoom-in; text-align:inherit; }
+.gallery-photo-button .card__media img { transition:transform .25s ease; }
+.gallery-photo-button:hover .card__media img { transform:scale(1.035); }
+.gallery-category { display:inline-block; margin:6px 0 0 4px; padding:3px 8px; border-radius:999px; background:var(--sage-50); color:var(--teal-700); font-size:.72rem; }
+.gallery-lightbox { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.92); align-items:center; justify-content:center; flex-direction:column; padding:5vh 5vw; }
+.gallery-lightbox.is-open { display:flex; }
+.gallery-lightbox img { max-width:92vw; max-height:82vh; object-fit:contain; }
+.gallery-lightbox-close { position:absolute; top:16px; right:28px; border:0; background:transparent; color:white; font-size:2.6rem; cursor:pointer; }
+#gallery-lightbox-caption { color:white; margin-top:14px; text-align:center; }
