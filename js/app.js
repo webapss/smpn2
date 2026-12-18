@@ -45,6 +45,7 @@ async function loadAllData() {
     renderBerita(data.berita || []);
     renderGaleri(data.galeri || []);
     renderPegawai(data.pegawai || []);
+    renderPrincipal(data.pegawai || []);
     renderAlumni(data.alumni || []);
     renderSistem(data.settings || {});
     renderKontak(data.profil || {}, data.settings || {});
@@ -99,6 +100,9 @@ function renderProfil(profil) {
   document.querySelectorAll("[data-nama-sekolah]").forEach((el) => {
     el.textContent = profil.NamaSekolah || el.textContent;
   });
+
+  const heroSiswa = document.getElementById("hero-jumlah-siswa");
+  if (heroSiswa) heroSiswa.textContent = profil.JumlahSiswa || "–";
 
   const brandLogo = document.getElementById("brand-logo");
   const brandMark = document.getElementById("brand-mark");
@@ -228,6 +232,25 @@ function renderAlumni(list) {
       </div>
     </div>
   `).join("");
+}
+
+// Foto kepala sekolah tidak diunggah terpisah — diambil otomatis dari data
+// Pegawai yang Jabatan-nya mengandung "kepala sekolah". Jadi cukup kelola
+// satu data di menu Pegawai, tidak perlu unggah foto dua kali.
+function renderPrincipal(pegawaiList) {
+  const el = document.getElementById("profil-leader");
+  if (!el) return;
+  const kepsek = pegawaiList.find((p) => String(p.Jabatan || "").toLowerCase().includes("kepala sekolah"));
+  if (!kepsek) {
+    el.style.display = "none";
+    return;
+  }
+  const photo = document.getElementById("leader-photo");
+  photo.src = kepsek.FotoURL || "";
+  photo.style.display = kepsek.FotoURL ? "block" : "none";
+  document.getElementById("leader-name").textContent = kepsek.Nama || "";
+  document.getElementById("leader-jabatan").textContent = kepsek.Jabatan || "";
+  el.style.display = "flex";
 }
 
 /* ---------------- RENDER: SISTEM AKSES ---------------- */

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
 <header class="nav">
   <div class="wrap">
     <a href="#beranda" class="nav__brand">
@@ -49,7 +50,7 @@
       </div>
       <div class="hero__stats">
         <div class="hero__stat"><b>A</b><span>Akreditasi Sekolah</span></div>
-        <div class="hero__stat"><b>3</b><span>Jenjang Kelas (VII–IX)</span></div>
+        <div class="hero__stat"><b id="hero-jumlah-siswa">–</b><span>Siswa Aktif</span></div>
         <div class="hero__stat"><b>100%</b><span>Presensi &amp; Rapor Digital</span></div>
         <div class="hero__stat"><b>24/7</b><span>Informasi PPDB Online</span></div>
       </div>
@@ -62,6 +63,13 @@
       <div class="section-head">
         <span class="eyebrow">Tentang Kami</span>
         <h2 id="profil-nama-sekolah">Profil Sekolah</h2>
+      </div>
+      <div id="profil-leader" class="profil__leader" style="display:none;">
+        <img id="leader-photo" alt="" onerror="this.style.display='none'">
+        <div>
+          <strong id="leader-name"></strong>
+          <span id="leader-jabatan"></span>
+        </div>
       </div>
       <div class="profil__grid">
         <div>

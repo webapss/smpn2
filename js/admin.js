@@ -7,7 +7,7 @@
 
 let TOKEN = localStorage.getItem("admin_token") || "";
 
-const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
+const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
 const RICHTEXT_PROFIL_KEYS = ["Sejarah", "Visi", "Misi"];
 const richEditors = {};
 const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian"];
