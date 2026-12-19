@@ -36,27 +36,18 @@
 
 <!-- ===== DASHBOARD ===== -->
 <div id="admin-shell" class="admin-shell" style="display:none;">
-  <div class="admin-mega-wrap">
-    <button type="button" id="mega-menu-toggle" class="mega-menu-toggle" aria-expanded="false">☰ Menu Admin <span>⌄</span></button>
-    <div id="admin-mega-menu" class="admin-mega-menu" hidden>
-      <div><h3>Konten Website</h3>
-        <button data-panel="panel-profil">Profil &amp; Kontak</button><button data-panel="panel-berita">Berita &amp; Pengumuman</button><button data-panel="panel-galeri">Galeri Foto</button>
-      </div>
-      <div><h3>Data Sekolah</h3><button data-panel="panel-pegawai">Guru &amp; Pegawai</button><button data-panel="panel-alumni">Alumni</button></div>
-      <div><h3>Pengaturan Akun</h3><button data-panel="panel-akun">Akun Saya</button><button data-panel="panel-pengguna" data-admin-only>Manajemen Pengguna</button></div>
-    </div>
-  </div>
   <aside class="admin-sidebar">
     <h1>Admin Panel</h1>
     <p class="sub" data-nama-sekolah>Website Sekolah</p>
+    <p class="role-badge" id="role-badge"></p>
     <ul class="admin-nav">
-      <li><button data-panel="panel-profil" class="is-active">Profil &amp; Kontak</button></li>
-      <li><button data-panel="panel-berita">Berita</button></li>
+      <li><button data-panel="panel-profil" class="is-active" data-admin-only>Profil &amp; Kontak</button></li>
+      <li><button data-panel="panel-berita" data-admin-only>Berita</button></li>
       <li><button data-panel="panel-galeri">Galeri</button></li>
-      <li><button data-panel="panel-pegawai">Pegawai</button></li>
-      <li><button data-panel="panel-alumni">Alumni</button></li>
+      <li><button data-panel="panel-pegawai" data-admin-only>Pegawai</button></li>
+      <li><button data-panel="panel-alumni" data-admin-only>Alumni</button></li>
+      <li><button data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button></li>
       <li><button data-panel="panel-akun">Akun Saya</button></li>
-      <li><button data-panel="panel-pengguna" data-admin-only>Manajemen Pengguna</button></li>
     </ul>
     <button id="logout-btn" class="logout-btn">Keluar</button>
   </aside>
@@ -158,6 +149,17 @@
         <div><h2>Galeri</h2><p>Unggah dan kelola foto kegiatan sekolah.</p></div>
         <button class="btn btn--outline" data-add="galeri">+ Tambah Foto</button>
       </div>
+
+      <div class="form-panel">
+        <h3>Label Galeri</h3>
+        <p style="color:var(--ink-soft);font-size:0.85rem;margin-bottom:14px;">Dipakai untuk mengelompokkan foto, juga tampil sebagai tombol filter di halaman publik.</p>
+        <div id="label-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="new-label-input" placeholder="Nama label baru (mis. Ekstrakurikuler)" style="flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sage-50);font-family:var(--font-body);">
+          <button type="button" class="btn btn--outline" id="add-label-btn">+ Tambah</button>
+        </div>
+      </div>
+
       <div id="form-galeri"></div>
       <div id="table-galeri"></div>
     </section>
@@ -182,21 +184,14 @@
       <div id="table-alumni"></div>
     </section>
 
-    <!-- ===== MANAJEMEN PENGGUNA ===== -->
+    <!-- ===== AKUN PENGGUNA ===== -->
     <section id="panel-pengguna" class="admin-panel">
-      <div class="admin-panel-head"><div><h2>Manajemen Pengguna</h2><p>Buat akun login untuk pengguna yang dapat mengunggah dan mengelola foto galeri.</p></div></div>
-      <div id="pengguna-alert"></div>
-      <form id="user-form" class="form-panel">
-        <h3>Tambah Akun Pengguna</h3>
-        <div class="form-grid">
-          <div class="field"><label>Username</label><input name="username" required minlength="3" maxlength="30" autocomplete="off"></div>
-          <div class="field"><label>Nama Pengguna</label><input name="name" required minlength="2"></div>
-          <div class="field"><label>Password</label><input name="password" type="password" required minlength="8" autocomplete="new-password"></div>
-        </div>
-        <p class="user-hint">Akun baru dibuat sebagai Editor. Editor dapat mengelola konten dan mengunggah foto, tetapi tidak dapat membuat akun pengguna lain.</p>
-        <button class="btn btn--primary" type="submit">Buat Akun</button>
-      </form>
-      <div id="users-table"></div>
+      <div class="admin-panel-head">
+        <div><h2>Akun Pengguna</h2><p>Kelola siapa saja yang bisa login ke admin dan apa yang boleh mereka kelola.</p></div>
+        <button class="btn btn--outline" id="add-user-btn">+ Tambah Pengguna</button>
+      </div>
+      <div id="form-user"></div>
+      <div id="table-user"></div>
     </section>
 
     <!-- ===== AKUN SAYA ===== -->
@@ -215,7 +210,6 @@
   </main>
 </div>
 
-<div id="photo-preview-modal" class="photo-preview-modal" aria-hidden="true"><button type="button" class="photo-preview-close" aria-label="Tutup">×</button><img id="photo-preview-image" src="" alt=""><p id="photo-preview-caption"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/admin.js"></script>

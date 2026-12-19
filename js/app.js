@@ -5,12 +5,20 @@
 ========================================================= */
 
 let BERITA_CACHE = [];
+let GALERI_CACHE = [];
+let ACTIVE_GALERI_FILTER = "Semua";
 
 document.addEventListener("DOMContentLoaded", () => {
   initNav();
   initTabs();
   initPPDBForm();
-  initBeritaModal();
+  initModal("berita-modal");
+  initModal("galeri-modal");
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal.is-open").forEach((m) => m.classList.remove("is-open"));
+    }
+  });
 
   if (!API_URL || API_URL.indexOf("ISI_URL_") === 0) {
     console.warn("API_URL belum diisi di js/config.js — konten dinamis tidak akan dimuat.");
@@ -43,6 +51,7 @@ async function loadAllData() {
 
     renderProfil(data.profil || {});
     renderBerita(data.berita || []);
+    renderGaleriFilter(data.galeriLabel || []);
     renderGaleri(data.galeri || []);
     renderPegawai(data.pegawai || []);
     renderPrincipal(data.pegawai || []);
@@ -155,15 +164,12 @@ function stripHTML(html) {
   return tmp.textContent || tmp.innerText || "";
 }
 
-function initBeritaModal() {
-  const modal = document.getElementById("berita-modal");
+function initModal(modalId) {
+  const modal = document.getElementById(modalId);
   if (!modal) return;
   modal.querySelectorAll("[data-modal-close]").forEach((el) =>
     el.addEventListener("click", () => modal.classList.remove("is-open"))
   );
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") modal.classList.remove("is-open");
-  });
 }
 
 function openBeritaModal(id) {
@@ -177,20 +183,71 @@ function openBeritaModal(id) {
 
 /* ---------------- RENDER: GALERI ---------------- */
 function renderGaleri(list) {
+  GALERI_CACHE = list;
+  renderGaleriGrid();
+}
+
+function renderGaleriGrid() {
   const el = document.getElementById("galeri-grid");
   if (!el) return;
-  if (!list.length) {
-    el.innerHTML = emptyState("Belum ada foto kegiatan yang diunggah.");
+  const filtered = ACTIVE_GALERI_FILTER === "Semua"
+    ? GALERI_CACHE
+    : GALERI_CACHE.filter((g) => g.Kategori === ACTIVE_GALERI_FILTER);
+
+  if (!filtered.length) {
+    el.innerHTML = emptyState(GALERI_CACHE.length ? "Belum ada foto untuk label ini." : "Belum ada foto kegiatan yang diunggah.");
     return;
   }
-  el.innerHTML = list.slice(0, 8).map((g) => `
-    <figure class="card gallery-card">
-      <button type="button" class="gallery-photo-button" data-gallery-photo="${escapeAttr(g.URLGambar || '')}" data-gallery-title="${escapeAttr(g.Judul || '')}" data-gallery-category="${escapeAttr(g.Kategori || '')}" aria-label="Lihat foto ${escapeAttr(g.Judul || '')}">
-        <div class="card__media">${g.URLGambar ? `<img src="${escapeAttr(g.URLGambar)}" alt="${escapeAttr(g.Judul || "")}" loading="lazy" onerror="this.parentElement.style.display='none'">` : ""}</div>
-      </button>
-      <figcaption class="galeri__caption">${escapeHTML(g.Judul || "")} ${g.Kategori ? `<span class="gallery-category">${escapeHTML(g.Kategori)}</span>` : ''}</figcaption>
+
+  el.innerHTML = filtered.slice(0, 24).map((g) => `
+    <figure class="card galeri-item" data-open-galeri="${escapeAttr(String(g.ID))}" tabindex="0" role="button" aria-label="Lihat foto ${escapeAttr(g.Judul || "")}">
+      <div class="card__media">
+        ${g.URLGambar ? `<img src="${escapeAttr(g.URLGambar)}" alt="${escapeAttr(g.Judul || "")}" loading="lazy" onerror="this.parentElement.style.display='none'">` : ""}
+      </div>
+      <figcaption class="galeri__caption">${escapeHTML(g.Judul || "")}</figcaption>
     </figure>
   `).join("");
+
+  el.querySelectorAll("[data-open-galeri]").forEach((card) => {
+    card.addEventListener("click", () => openGaleriModal(card.dataset.openGaleri));
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openGaleriModal(card.dataset.openGaleri);
+      }
+    });
+  });
+}
+
+function renderGaleriFilter(labels) {
+  const el = document.getElementById("galeri-filter");
+  if (!el) return;
+  if (!labels.length) {
+    el.innerHTML = "";
+    return;
+  }
+  const names = ["Semua", ...labels.map((l) => l.Nama).filter(Boolean)];
+  el.innerHTML = names.map((n) => `
+    <button type="button" class="${n === ACTIVE_GALERI_FILTER ? "is-active" : ""}" data-filter="${escapeAttr(n)}">${escapeHTML(n)}</button>
+  `).join("");
+
+  el.querySelectorAll("[data-filter]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      ACTIVE_GALERI_FILTER = btn.dataset.filter;
+      el.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.filter === ACTIVE_GALERI_FILTER));
+      renderGaleriGrid();
+    })
+  );
+}
+
+function openGaleriModal(id) {
+  const item = GALERI_CACHE.find((g) => String(g.ID) === String(id));
+  if (!item || !item.URLGambar) return;
+  const img = document.getElementById("modal-galeri-img");
+  img.src = item.URLGambar;
+  img.alt = item.Judul || "";
+  document.getElementById("modal-galeri-caption").textContent = [item.Judul, item.Kategori].filter(Boolean).join(" · ");
+  document.getElementById("galeri-modal").classList.add("is-open");
 }
 
 /* ---------------- RENDER: PEGAWAI & ALUMNI ---------------- */
@@ -264,7 +321,7 @@ function renderSistem(settings) {
   ].filter((i) => i.url);
 
   if (!items.length) {
-    el.innerHTML = emptyState("Tautan sistem belum diisi di sheet Settings.");
+    el.innerHTML = emptyState("Tautan sistem belum diisi di menu admin (Profil & Kontak).");
     return;
   }
 
@@ -385,22 +442,3 @@ function escapeHTML(str) {
 function escapeAttr(str) {
   return escapeHTML(str).replace(/"/g, "&quot;");
 }
-
-
-// Galeri: klik foto untuk melihat pratinjau ukuran besar.
-document.addEventListener("click", (event) => {
-  const trigger = event.target.closest("[data-gallery-photo]");
-  if (trigger && trigger.dataset.galleryPhoto) {
-    const modal = document.getElementById("gallery-lightbox");
-    if (!modal) return;
-    document.getElementById("gallery-lightbox-image").src = trigger.dataset.galleryPhoto;
-    const category = trigger.dataset.galleryCategory;
-    document.getElementById("gallery-lightbox-caption").textContent = trigger.dataset.galleryTitle + (category ? " · " + category : "");
-    modal.classList.add("is-open"); modal.setAttribute("aria-hidden", "false");
-  }
-  if (event.target.id === "gallery-lightbox" || event.target.closest(".gallery-lightbox-close")) {
-    const modal = document.getElementById("gallery-lightbox");
-    modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true");
-  }
-});
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") { const modal = document.getElementById("gallery-lightbox"); if (modal) { modal.classList.remove("is-open"); modal.setAttribute("aria-hidden", "true"); } } });

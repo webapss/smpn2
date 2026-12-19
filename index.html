@@ -113,6 +113,7 @@
         <span class="eyebrow">Dokumentasi</span>
         <h2>Galeri Kegiatan</h2>
       </div>
+      <div id="galeri-filter" class="galeri-filter"></div>
       <div id="galeri-grid" class="grid grid--4">
         <div class="empty-state">Memuat galeri…</div>
       </div>
@@ -237,7 +238,7 @@
 <footer class="footer">
   <div class="wrap">
     <span data-nama-sekolah>SMP Negeri 2 Krui</span>
-    <span>&copy; <span id="tahun"></span> — Develop by Administrator</span>
+    <span>&copy; <span id="tahun"></span> — Dibuat dengan Google Apps Script &amp; GitHub Pages</span>
   </div>
 </footer>
 
@@ -251,8 +252,16 @@
   </div>
 </div>
 
+<div id="galeri-modal" class="modal" aria-hidden="true">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__panel modal__panel--image">
+    <button class="modal__close" data-modal-close aria-label="Tutup">&times;</button>
+    <img id="modal-galeri-img" alt="">
+    <div id="modal-galeri-caption" class="modal__caption"></div>
+  </div>
+</div>
+
 <script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
-<div id="gallery-lightbox" class="gallery-lightbox" aria-hidden="true"><button type="button" class="gallery-lightbox-close" aria-label="Tutup">×</button><img id="gallery-lightbox-image" src="" alt=""><div id="gallery-lightbox-caption"></div></div>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 </body>

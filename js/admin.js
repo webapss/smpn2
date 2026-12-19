@@ -6,7 +6,10 @@
 ========================================================= */
 
 let TOKEN = localStorage.getItem("admin_token") || "";
-let CURRENT_ROLE = localStorage.getItem("admin_role") || "";
+let CURRENT_ROLE = localStorage.getItem("admin_role") || "Admin";
+let CURRENT_NAMA = localStorage.getItem("admin_nama") || "";
+let CURRENT_USERNAME = localStorage.getItem("admin_username") || "";
+let GALERI_LABELS = [];
 
 const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
 const RICHTEXT_PROFIL_KEYS = ["Sejarah", "Visi", "Misi"];
@@ -31,7 +34,7 @@ const RESOURCES = {
     sheet: "Galeri", idField: "ID", listAction: "galeriAdmin", title: "Foto Galeri",
     columns: [
       { key: "Judul", label: "Judul", type: "text", required: true },
-      { key: "Kategori", label: "Kategori", type: "text" },
+      { key: "Kategori", label: "Label", type: "select-dynamic" },
       { key: "Tanggal", label: "Tanggal", type: "date" },
       { key: "URLGambar", label: "Foto", type: "image", required: true, full: true }
     ],
@@ -74,6 +77,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initPasswordForm();
   initAddButtons();
   initLogoUpload();
+  initLabelForm();
+  initAddUserButton();
 });
 
 /* ---------------- HELPERS API ---------------- */
@@ -94,7 +99,7 @@ function alertBox(kind, text) {
   return `<div class="alert alert--${kind}">${escapeHTML(text)}</div>`;
 }
 function escapeHTML(str) {
-  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /* ---------------- LOGIN / LOGOUT ---------------- */
@@ -111,11 +116,13 @@ function initLoginForm() {
     });
     if (data.success) {
       TOKEN = data.token;
-      CURRENT_ROLE = data.role || "editor";
+      CURRENT_ROLE = data.role || "Admin";
+      CURRENT_NAMA = data.nama || "";
+      CURRENT_USERNAME = data.username || "";
       localStorage.setItem("admin_token", TOKEN);
       localStorage.setItem("admin_role", CURRENT_ROLE);
-      localStorage.setItem("admin_name", data.name || data.username);
-      localStorage.setItem("admin_username", data.username);
+      localStorage.setItem("admin_nama", CURRENT_NAMA);
+      localStorage.setItem("admin_username", CURRENT_USERNAME);
       showDashboard();
     } else {
       alertEl.innerHTML = alertBox("err", data.message || "Login gagal.");
@@ -125,10 +132,7 @@ function initLoginForm() {
 
 function initLogout() {
   document.getElementById("logout-btn").addEventListener("click", () => {
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("admin_role");
-    localStorage.removeItem("admin_name");
-    localStorage.removeItem("admin_username");
+    ["admin_token", "admin_role", "admin_nama", "admin_username"].forEach((k) => localStorage.removeItem(k));
     TOKEN = "";
     location.reload();
   });
@@ -137,90 +141,39 @@ function initLogout() {
 function showDashboard() {
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("admin-shell").style.display = "grid";
-  initProfilRichEditors();
-  loadProfilForm();
-  Object.keys(RESOURCES).forEach(loadResource);
-  applyRoleUI();
-  initMegaMenu();
-  initUserManagement();
-  initPhotoPreview();
-}
+  applyRoleRestrictions();
 
-function applyRoleUI() {
-  document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = CURRENT_ROLE !== 'admin'; });
-  if (CURRENT_ROLE !== 'admin') {
-    document.querySelectorAll('.admin-nav [data-panel], #admin-mega-menu [data-panel]').forEach(el => {
-      if (!['panel-galeri', 'panel-akun'].includes(el.dataset.panel)) el.hidden = true;
-    });
-    activatePanel('panel-galeri');
+  loadGaleriLabels();
+  loadResource("galeri");
+
+  if (CURRENT_ROLE === "Admin") {
+    initProfilRichEditors();
+    loadProfilForm();
+    loadResource("berita");
+    loadResource("pegawai");
+    loadResource("alumni");
+    loadUserAccounts();
   }
 }
 
-function initMegaMenu() {
-  const toggle = document.getElementById('mega-menu-toggle');
-  const menu = document.getElementById('admin-mega-menu');
-  if (!toggle || toggle.dataset.ready) return;
-  toggle.dataset.ready = '1';
-  toggle.addEventListener('click', () => {
-    menu.hidden = !menu.hidden;
-    toggle.setAttribute('aria-expanded', String(!menu.hidden));
+// Petugas Galeri hanya boleh melihat/mengelola menu Galeri dan Akun Saya —
+// menu lain disembunyikan di sini, DAN tetap ditolak di sisi server
+// (lihat Code.gs) seandainya seseorang mencoba memanggil API-nya langsung.
+function applyRoleRestrictions() {
+  const isAdmin = CURRENT_ROLE === "Admin";
+  const badge = document.getElementById("role-badge");
+  if (badge) badge.textContent = isAdmin ? "Admin" : "Petugas Galeri";
+
+  document.querySelectorAll("[data-admin-only]").forEach((el) => {
+    el.style.display = isAdmin ? "" : "none";
   });
-  menu.querySelectorAll('[data-panel]').forEach(btn => btn.addEventListener('click', () => {
-    activatePanel(btn.dataset.panel);
-    menu.hidden = true;
-    toggle.setAttribute('aria-expanded', 'false');
-  }));
-}
 
-function activatePanel(panelId) {
-  document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('is-active', p.id === panelId));
-  document.querySelectorAll('.admin-nav [data-panel]').forEach(b => b.classList.toggle('is-active', b.dataset.panel === panelId));
-}
-
-function initUserManagement() {
-  const form = document.getElementById('user-form');
-  if (!form || form.dataset.ready) return;
-  form.dataset.ready = '1';
-  if (CURRENT_ROLE !== 'admin') return;
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const alert = document.getElementById('pengguna-alert'); alert.innerHTML = '';
-    const data = await apiPost({ action:'createUser', username:form.username.value.trim(), name:form.name.value.trim(), password:form.password.value });
-    if (data.success) { alert.innerHTML = alertBox('ok', data.message || 'Akun berhasil dibuat.'); form.reset(); loadUsers(); }
-    else alert.innerHTML = alertBox('err', data.message || 'Gagal membuat akun.');
-  });
-  loadUsers();
-}
-
-async function loadUsers() {
-  if (CURRENT_ROLE !== 'admin') return;
-  const users = await apiGet('adminUsers', { token:TOKEN });
-  const el = document.getElementById('users-table');
-  if (!el) return;
-  if (!Array.isArray(users)) { el.innerHTML = alertBox('err', users.message || users.error || 'Gagal memuat pengguna.'); return; }
-  el.innerHTML = `<table class="admin-table"><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td>${escapeHTML(u.Username)}</td><td>${escapeHTML(u.Nama)}</td><td>${escapeHTML(u.Role)}</td><td>${escapeHTML(u.Status)}</td><td class="row-actions">${u.Username === localStorage.getItem('admin_username') ? '' : `<button class="action-delete" data-user-delete="${escapeHTML(u.Username)}">Hapus</button>`}</td></tr>`).join('')}</tbody></table>`;
-  el.querySelectorAll('[data-user-delete]').forEach(btn => btn.addEventListener('click', async () => {
-    if (!confirm(`Hapus akun ${btn.dataset.userDelete}?`)) return;
-    const result = await apiPost({action:'deleteUser', username:btn.dataset.userDelete});
-    if (result.success) loadUsers(); else document.getElementById('pengguna-alert').innerHTML = alertBox('err', result.message || 'Gagal menghapus akun.');
-  }));
-}
-
-function initPhotoPreview() {
-  const modal = document.getElementById('photo-preview-modal');
-  if (!modal || modal.dataset.ready) return;
-  modal.dataset.ready = '1';
-  const close = () => { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); };
-  modal.querySelector('.photo-preview-close').addEventListener('click', close);
-  modal.addEventListener('click', e => { if (e.target === modal) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  document.addEventListener('click', e => {
-    const img = e.target.closest('[data-photo-preview]');
-    if (!img) return;
-    document.getElementById('photo-preview-image').src = img.dataset.photoPreview;
-    document.getElementById('photo-preview-caption').textContent = img.dataset.photoCaption || '';
-    modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false');
-  });
+  if (!isAdmin) {
+    document.querySelectorAll(".admin-nav button").forEach((b) => b.classList.remove("is-active"));
+    document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
+    document.querySelector('[data-panel="panel-galeri"]').classList.add("is-active");
+    document.getElementById("panel-galeri").classList.add("is-active");
+  }
 }
 
 function initProfilRichEditors() {
@@ -243,7 +196,10 @@ function initSidebar() {
   const buttons = document.querySelectorAll(".admin-nav button");
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      activatePanel(btn.dataset.panel);
+      buttons.forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
+      document.getElementById(btn.dataset.panel).classList.add("is-active");
     });
   });
 }
@@ -341,6 +297,165 @@ function initPasswordForm() {
   });
 }
 
+/* ---------------- LABEL GALERI ---------------- */
+async function loadGaleriLabels() {
+  const list = await apiGet("galeriLabel");
+  GALERI_LABELS = Array.isArray(list) ? list : [];
+  renderLabelList();
+}
+
+function renderLabelList() {
+  const el = document.getElementById("label-list");
+  if (!el) return;
+  if (!GALERI_LABELS.length) {
+    el.innerHTML = `<span style="color:var(--ink-soft);font-size:0.85rem;">Belum ada label.</span>`;
+    return;
+  }
+  el.innerHTML = GALERI_LABELS.map((l) => `
+    <span style="display:inline-flex;align-items:center;gap:6px;background:var(--sage-50);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:0.85rem;color:var(--teal-900);">
+      ${escapeHTML(l.Nama)}
+      <button type="button" data-delete-label="${escapeHTML(String(l.ID))}" style="background:none;border:none;cursor:pointer;color:var(--ink-soft);font-weight:700;line-height:1;">×</button>
+    </span>
+  `).join("");
+  el.querySelectorAll("[data-delete-label]").forEach((btn) =>
+    btn.addEventListener("click", () => deleteLabel(btn.dataset.deleteLabel))
+  );
+}
+
+function initLabelForm() {
+  const btn = document.getElementById("add-label-btn");
+  if (!btn) return;
+  const input = document.getElementById("new-label-input");
+  btn.addEventListener("click", async () => {
+    const nama = input.value.trim();
+    if (!nama) return;
+    const data = await apiPost({ action: "saveRow", sheet: "Label", idField: "ID", row: { Nama: nama } });
+    if (data.success) {
+      input.value = "";
+      loadGaleriLabels();
+    } else {
+      alert(data.message || "Gagal menambah label.");
+    }
+  });
+}
+
+async function deleteLabel(id) {
+  if (!confirm("Hapus label ini? Foto yang sudah memakai label ini tidak ikut terhapus, hanya labelnya hilang dari daftar pilihan.")) return;
+  const data = await apiPost({ action: "deleteRow", sheet: "Label", idField: "ID", id });
+  if (data.success) loadGaleriLabels();
+  else alert(data.message || "Gagal menghapus label.");
+}
+
+/* ---------------- AKUN PENGGUNA (hanya Admin) ---------------- */
+async function loadUserAccounts() {
+  const users = await apiGet("users", { token: TOKEN });
+  renderUserTable(Array.isArray(users) ? users : []);
+}
+
+function renderUserTable(users) {
+  const el = document.getElementById("table-user");
+  if (!el) return;
+  if (!users.length) {
+    el.innerHTML = `<div class="empty-state">Belum ada akun pengguna.</div>`;
+    return;
+  }
+  el.innerHTML = `
+    <table class="admin-table">
+      <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr></thead>
+      <tbody>
+        ${users.map((u) => `
+          <tr>
+            <td>${escapeHTML(u.Username)}</td>
+            <td>${escapeHTML(u.NamaPengguna || "-")}</td>
+            <td>${u.Role === "Admin" ? "Admin (akses penuh)" : "Petugas Galeri"}</td>
+            <td class="row-actions">
+              <button class="action-edit" data-reset-user="${escapeHTML(u.Username)}">Reset Password</button>
+              ${u.Username === CURRENT_USERNAME ? "" : `<button class="action-delete" data-delete-user="${escapeHTML(u.Username)}">Hapus</button>`}
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+  el.querySelectorAll("[data-delete-user]").forEach((b) =>
+    b.addEventListener("click", () => deleteUserAccount(b.dataset.deleteUser))
+  );
+  el.querySelectorAll("[data-reset-user]").forEach((b) =>
+    b.addEventListener("click", () => resetUserPassword(b.dataset.resetUser))
+  );
+}
+
+function initAddUserButton() {
+  const btn = document.getElementById("add-user-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => openUserForm());
+}
+
+function openUserForm() {
+  const container = document.getElementById("form-user");
+  container.innerHTML = `
+    <div class="form-panel">
+      <h3>Tambah Pengguna</h3>
+      <div class="crud-alert"></div>
+      <form id="user-form">
+        <div class="form-grid">
+          <div class="field"><label>Username</label><input name="username" type="text" required></div>
+          <div class="field"><label>Password</label><input name="password" type="password" required minlength="6"></div>
+          <div class="field"><label>Nama Pengguna</label><input name="nama" type="text" required></div>
+          <div class="field"><label>Peran</label>
+            <select name="role">
+              <option value="PetugasGaleri">Petugas Galeri (hanya kelola Galeri)</option>
+              <option value="Admin">Admin (akses penuh)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Simpan</button>
+          <button type="button" class="btn btn--outline" data-cancel>Batal</button>
+        </div>
+      </form>
+    </div>
+  `;
+  const form = container.querySelector("form");
+  form.querySelector("[data-cancel]").addEventListener("click", () => (container.innerHTML = ""));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = container.querySelector(".crud-alert");
+    const data = await apiPost({
+      action: "createUser",
+      username: form.username.value.trim(),
+      password: form.password.value,
+      nama: form.nama.value.trim(),
+      role: form.role.value
+    });
+    if (data.success) {
+      container.innerHTML = "";
+      loadUserAccounts();
+    } else {
+      alertEl.innerHTML = alertBox("err", data.message || "Gagal menambah pengguna.");
+    }
+  });
+}
+
+async function deleteUserAccount(username) {
+  if (!confirm(`Hapus akun "${username}"? Pengguna ini tidak akan bisa login lagi.`)) return;
+  const data = await apiPost({ action: "deleteUser", username });
+  if (data.success) loadUserAccounts();
+  else alert(data.message || "Gagal menghapus akun.");
+}
+
+async function resetUserPassword(username) {
+  const newPassword = prompt(`Masukkan password baru untuk "${username}" (minimal 6 karakter):`);
+  if (!newPassword) return;
+  if (newPassword.length < 6) {
+    alert("Password minimal 6 karakter.");
+    return;
+  }
+  const data = await apiPost({ action: "resetUserPassword", username, newPassword });
+  if (data.success) alert("Password berhasil direset. Beri tahu penggunanya.");
+  else alert(data.message || "Gagal reset password.");
+}
+
 /* ---------------- CRUD GENERIK (Berita/Galeri/Pegawai/Alumni) ---------------- */
 function initAddButtons() {
   document.querySelectorAll("[data-add]").forEach((btn) => {
@@ -372,7 +487,7 @@ function renderTable(key, items) {
       <tbody>
         ${items.map((item) => `
           <tr>
-            ${imageCol ? `<td>${item[imageCol.key + "Preview"] ? `<img class="thumb preview-click" data-photo-preview="${escapeHTML(item[imageCol.key + "Preview"])}" data-photo-caption="${escapeHTML(item.Judul || item.Nama || '')}" src="${escapeHTML(item[imageCol.key + "Preview"])}" alt="Pratinjau foto" title="Klik untuk memperbesar">` : ''}</td>` : ""}
+            ${imageCol ? `<td><img class="thumb" src="${escapeHTML(item[imageCol.key + "Preview"] || "")}" alt=""></td>` : ""}
             ${res.tableColumns.map((c) => `<td>${escapeHTML(item[c] ?? "")}</td>`).join("")}
             <td class="row-actions">
               <button class="action-edit" data-edit="${key}" data-id="${item[res.idField]}">Edit</button>
@@ -429,6 +544,14 @@ function fieldHTML(col, item) {
 
   if (col.type === "textarea") {
     return `<div class="field ${widthClass}"><label>${col.label}</label><textarea name="${col.key}" rows="4">${escapeHTML(value)}</textarea></div>`;
+  }
+  if (col.type === "select-dynamic") {
+    return `<div class="field ${widthClass}"><label>${col.label}</label>
+      <select name="${col.key}">
+        <option value="">— Pilih label —</option>
+        ${GALERI_LABELS.map((l) => `<option value="${escapeHTML(l.Nama)}" ${value === l.Nama ? "selected" : ""}>${escapeHTML(l.Nama)}</option>`).join("")}
+      </select>
+    </div>`;
   }
   if (col.type === "select") {
     return `<div class="field ${widthClass}"><label>${col.label}</label>
