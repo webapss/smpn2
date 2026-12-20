@@ -1,32 +1,71 @@
 /* =========================================================
-   ADMIN PANEL — admin.js
-   Semua aksi tulis (simpan/hapus/upload) memerlukan token login
-   yang didapat dari aksi 'login' dan disimpan di localStorage
-   (aman di sini karena ini halaman statis biasa, bukan artifact).
+   SMP NEGERI 2 KRUI — admin.js v2
+   Dilengkapi:
+   - Pengaturan visibilitas menu web utama (kecuali Akun Saya)
+   - Menu Pengumuman untuk Admin & semua Editor
+   - Video YouTube beranda & Kalender sekolah
+   - Upload Excel (.xlsx) & template untuk Pegawai dan Alumni
+   - Foto default berbasis jenis kelamin + preview modal
 ========================================================= */
+
+const DEFAULT_MALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default laki-laki\">\n  <rect width=\"160\" height=\"160\" fill=\"#E6EFEA\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#163B3B\"/>\n  <path d=\"M58 106 L80 128 L102 106 L96 100 L64 100 Z\" fill=\"#FBFAF6\"/>\n  <path d=\"M77 112 L83 112 L84 134 L80 140 L76 134 Z\" fill=\"#C68A2E\"/>\n  <rect x=\"69\" y=\"88\" width=\"22\" height=\"18\" rx=\"8\" fill=\"#D9A886\"/>\n  <ellipse cx=\"80\" cy=\"64\" rx=\"26\" ry=\"30\" fill=\"#E2B493\"/>\n  <path d=\"M54 62 C53 38 66 28 82 28 C98 28 108 39 106 60 C103 48 94 42 82 43 C69 44 59 50 54 62 Z\" fill=\"#1C2826\"/>\n  <ellipse cx=\"70\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <ellipse cx=\"90\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <path d=\"M72 78 Q80 83 88 78\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <ellipse cx=\"53\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n  <ellipse cx=\"107\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n</svg>");
+const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default perempuan\">\n  <rect width=\"160\" height=\"160\" fill=\"#F2ECE0\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#1F4D4B\"/>\n  <path d=\"M40 72 C40 34 57 22 80 22 C103 22 120 34 120 72 C120 100 112 122 104 134 C94 124 86 118 80 118 C74 118 66 124 56 134 C48 122 40 100 40 72 Z\" fill=\"#C68A2E\"/>\n  <path d=\"M48 76 C48 44 61 32 80 32 C99 32 112 44 112 76 C112 96 104 112 96 118 L64 118 C56 112 48 96 48 76 Z\" fill=\"#163B3B\"/>\n  <ellipse cx=\"80\" cy=\"66\" rx=\"23\" ry=\"27\" fill=\"#E6B999\"/>\n  <ellipse cx=\"71\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <ellipse cx=\"89\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <path d=\"M73 79 Q80 84 87 79\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M56 104 Q80 120 104 104 L98 118 Q80 128 62 118 Z\" fill=\"#D9A648\" opacity=\"0.35\"/>\n</svg>");
 
 let TOKEN = localStorage.getItem("admin_token") || "";
 let CURRENT_ROLE = localStorage.getItem("admin_role") || "Admin";
-let CURRENT_NAMA = localStorage.getItem("admin_nama") || "";
 let CURRENT_USERNAME = localStorage.getItem("admin_username") || "";
 let GALERI_LABELS = [];
+let MENU_SETTINGS = {};
+const richEditors = {};
 
 const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
 const RICHTEXT_PROFIL_KEYS = ["Sejarah", "Visi", "Misi"];
-const richEditors = {};
-const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian"];
+const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "GoogleCalendarEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian"];
+const MENU_ITEMS = [
+  { key: "video", label: "Video Beranda", desc: "Pemutar dan playlist YouTube di halaman beranda." },
+  { key: "profil", label: "Profil Sekolah", desc: "Sejarah, visi, misi, dan kepala sekolah." },
+  { key: "pengumuman", label: "Pengumuman", desc: "Papan pengumuman resmi sekolah." },
+  { key: "berita", label: "Berita", desc: "Liputan dan artikel kegiatan sekolah." },
+  { key: "galeri", label: "Galeri Kegiatan", desc: "Dokumentasi foto kegiatan." },
+  { key: "ppdb", label: "PPDB Online", desc: "Formulir pendaftaran siswa baru." },
+  { key: "civitas", label: "Civitas (Pegawai & Alumni)", desc: "Direktori pegawai dan alumni beserta testimoni." },
+  { key: "sistem", label: "Akses Sistem Sekolah", desc: "Tautan Presensi, e-Rapor, dan Ujian." },
+  { key: "kontak", label: "Kontak, Peta & Kalender", desc: "Informasi kontak, Google Maps, dan kalender." }
+];
 
-// Definisi tiap jenis data yang dikelola lewat CRUD generik
 const RESOURCES = {
+  video: {
+    sheet: "Video", idField: "ID", listAction: "videoAdmin", title: "Video YouTube",
+    columns: [
+      { key: "Judul", label: "Judul Video", type: "text", required: true },
+      { key: "Urutan", label: "Urutan Tampil", type: "number" },
+      { key: "YouTubeURL", label: "Link / Embed YouTube", type: "text", required: true, full: true },
+      { key: "Deskripsi", label: "Deskripsi Singkat", type: "textarea", full: true },
+      { key: "Status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"] }
+    ],
+    tableColumns: ["Urutan", "Judul", "Status"]
+  },
+  pengumuman: {
+    sheet: "Pengumuman", idField: "ID", listAction: "pengumumanAdmin", title: "Pengumuman",
+    columns: [
+      { key: "Judul", label: "Judul Pengumuman", type: "text", required: true, full: true },
+      { key: "Tanggal", label: "Tanggal Post", type: "date", required: true },
+      { key: "Status", label: "Status", type: "select", options: ["Publish", "Draft"] },
+      { key: "Penulis", label: "Penulis", type: "text" },
+      { key: "Gambar", label: "Gambar (Opsional)", type: "image", full: true },
+      { key: "Isi", label: "Isi Pengumuman", type: "richtext", full: true }
+    ],
+    tableColumns: ["Judul", "Tanggal", "Penulis", "Status"]
+  },
   berita: {
     sheet: "Berita", idField: "ID", listAction: "beritaAdmin", title: "Berita",
     columns: [
-      { key: "Judul", label: "Judul", type: "text", required: true },
+      { key: "Judul", label: "Judul", type: "text", required: true, full: true },
       { key: "Tanggal", label: "Tanggal", type: "date" },
-      { key: "Gambar", label: "Gambar", type: "image" },
-      { key: "Isi", label: "Isi Berita", type: "richtext", full: true },
+      { key: "Status", label: "Status", type: "select", options: ["Publish", "Draft"] },
       { key: "Penulis", label: "Penulis", type: "text" },
-      { key: "Status", label: "Status", type: "select", options: ["Publish", "Draft"] }
+      { key: "Gambar", label: "Gambar", type: "image", full: true },
+      { key: "Isi", label: "Isi Berita", type: "richtext", full: true }
     ],
     tableColumns: ["Judul", "Tanggal", "Status"]
   },
@@ -43,24 +82,38 @@ const RESOURCES = {
   pegawai: {
     sheet: "Pegawai", idField: "ID", listAction: "pegawaiAdmin", title: "Pegawai",
     columns: [
-      { key: "Nama", label: "Nama", type: "text", required: true },
-      { key: "NIP", label: "NIP", type: "text" },
+      { key: "Nama", label: "Nama Lengkap", type: "text", required: true },
+      { key: "NIP", label: "NIP / NUPTK", type: "text" },
       { key: "Jabatan", label: "Jabatan", type: "text" },
-      { key: "FotoURL", label: "Foto", type: "image", full: true },
-      { key: "Status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"] }
+      { key: "JenisKelamin", label: "Jenis Kelamin", type: "select", options: ["Laki-laki", "Perempuan"] },
+      { key: "Status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"] },
+      { key: "FotoURL", label: "Foto (opsional — kosong = avatar default gender)", type: "image", full: true }
     ],
-    tableColumns: ["Nama", "Jabatan", "Status"]
+    tableColumns: ["Nama", "Jabatan", "JenisKelamin", "Status"]
   },
   alumni: {
     sheet: "Alumni", idField: "ID", listAction: "alumniAdmin", title: "Alumni",
     columns: [
-      { key: "Nama", label: "Nama", type: "text", required: true },
+      { key: "Nama", label: "Nama Lengkap", type: "text", required: true },
       { key: "TahunLulus", label: "Tahun Lulus", type: "number" },
       { key: "KeteranganSaatIni", label: "Keterangan Saat Ini", type: "text" },
-      { key: "FotoURL", label: "Foto", type: "image", full: true },
+      { key: "JenisKelamin", label: "Jenis Kelamin", type: "select", options: ["Laki-laki", "Perempuan"] },
+      { key: "FotoURL", label: "Foto (opsional — kosong = avatar default gender)", type: "image", full: true },
       { key: "Testimoni", label: "Testimoni", type: "textarea", full: true }
     ],
-    tableColumns: ["Nama", "TahunLulus", "KeteranganSaatIni"]
+    tableColumns: ["Nama", "TahunLulus", "JenisKelamin", "KeteranganSaatIni"]
+  },
+  kalender: {
+    sheet: "Kalender", idField: "ID", listAction: "kalenderAdmin", title: "Agenda Kalender",
+    columns: [
+      { key: "Judul", label: "Judul Agenda", type: "text", required: true, full: true },
+      { key: "TanggalMulai", label: "Tanggal Mulai", type: "date", required: true },
+      { key: "TanggalSelesai", label: "Tanggal Selesai", type: "date" },
+      { key: "Waktu", label: "Waktu", type: "text" },
+      { key: "Lokasi", label: "Lokasi", type: "text" },
+      { key: "Keterangan", label: "Keterangan", type: "textarea", full: true }
+    ],
+    tableColumns: ["TanggalMulai", "Judul", "Waktu", "Lokasi"]
   }
 };
 
@@ -74,65 +127,66 @@ document.addEventListener("DOMContentLoaded", () => {
   initSidebar();
   initLogout();
   initProfilForm();
+  initMenuSaveButton();
   initPasswordForm();
   initAddButtons();
   initLogoUpload();
   initLabelForm();
   initAddUserButton();
+  initExcelControls();
+  document.querySelectorAll("[data-modal-close]").forEach((el) => el.addEventListener("click", () => {
+    document.getElementById("admin-preview-modal").classList.remove("is-open");
+  }));
 });
 
-/* ---------------- HELPERS API ---------------- */
 async function apiGet(action, params = {}) {
   const qs = new URLSearchParams({ action, ...params }).toString();
-  const res = await fetch(`${API_URL}?${qs}`);
-  return res.json();
+  return (await fetch(API_URL + "?" + qs)).json();
 }
 async function apiPost(payload) {
-  const res = await fetch(API_URL, {
+  return (await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ token: TOKEN, ...payload })
-  });
-  return res.json();
-}
-function alertBox(kind, text) {
-  return `<div class="alert alert--${kind}">${escapeHTML(text)}</div>`;
-}
-function escapeHTML(str) {
-  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  })).json();
 }
 
-/* ---------------- LOGIN / LOGOUT ---------------- */
+function defaultAvatar(gender) {
+  const g = String(gender || "").toLowerCase();
+  return g === "perempuan" || g === "p" ? DEFAULT_FEMALE : DEFAULT_MALE;
+}
+
+function normalizeGender(val) {
+  const s = String(val || "").trim().toLowerCase();
+  return ["p", "perempuan", "wanita", "f", "female"].includes(s) ? "Perempuan" : "Laki-laki";
+}
+
 function initLoginForm() {
   const form = document.getElementById("login-form");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const alertEl = document.getElementById("login-alert");
-    alertEl.innerHTML = "";
-    const data = await apiPost({
-      action: "login",
-      username: form.username.value.trim(),
-      password: form.password.value
-    });
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    const data = await apiPost({ action: "login", username: form.username.value.trim(), password: form.password.value });
+    btn.disabled = false;
     if (data.success) {
       TOKEN = data.token;
       CURRENT_ROLE = data.role || "Admin";
-      CURRENT_NAMA = data.nama || "";
       CURRENT_USERNAME = data.username || "";
       localStorage.setItem("admin_token", TOKEN);
       localStorage.setItem("admin_role", CURRENT_ROLE);
-      localStorage.setItem("admin_nama", CURRENT_NAMA);
       localStorage.setItem("admin_username", CURRENT_USERNAME);
       showDashboard();
     } else {
-      alertEl.innerHTML = alertBox("err", data.message || "Login gagal.");
+      document.getElementById("login-alert").innerHTML = alertBox("err", data.message || "Login gagal.");
     }
   });
 }
 
 function initLogout() {
-  document.getElementById("logout-btn").addEventListener("click", () => {
-    ["admin_token", "admin_role", "admin_nama", "admin_username"].forEach((k) => localStorage.removeItem(k));
+  document.getElementById("logout-btn").addEventListener("click", async () => {
+    await apiPost({ action: "logout" }).catch(() => {});
+    ["admin_token", "admin_role", "admin_username"].forEach((k) => localStorage.removeItem(k));
     TOKEN = "";
     location.reload();
   });
@@ -141,116 +195,132 @@ function initLogout() {
 function showDashboard() {
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("admin-shell").style.display = "grid";
-  applyRoleRestrictions();
+  const isAdmin = CURRENT_ROLE === "Admin";
+  document.getElementById("role-badge").textContent = CURRENT_ROLE === "Admin" ? "Peran: Admin" : CURRENT_ROLE === "Editor" ? "Peran: Editor" : "Peran: Petugas Galeri";
+  document.querySelectorAll("[data-admin-only]").forEach((el) => { el.style.display = isAdmin ? "" : "none"; });
+
+  if (!isAdmin) {
+    document.querySelectorAll(".admin-nav button, .admin-panel").forEach((el) => el.classList.remove("is-active"));
+    document.querySelector('[data-panel="panel-pengumuman"]').classList.add("is-active");
+    document.getElementById("panel-pengumuman").classList.add("is-active");
+  }
 
   loadGaleriLabels();
+  loadResource("pengumuman");
   loadResource("galeri");
-
-  if (CURRENT_ROLE === "Admin") {
+  if (isAdmin) {
     initProfilRichEditors();
     loadProfilForm();
+    loadResource("video");
     loadResource("berita");
     loadResource("pegawai");
     loadResource("alumni");
+    loadResource("kalender");
     loadUserAccounts();
   }
 }
 
-// Petugas Galeri hanya boleh melihat/mengelola menu Galeri dan Akun Saya —
-// menu lain disembunyikan di sini, DAN tetap ditolak di sisi server
-// (lihat Code.gs) seandainya seseorang mencoba memanggil API-nya langsung.
-function applyRoleRestrictions() {
-  const isAdmin = CURRENT_ROLE === "Admin";
-  const badge = document.getElementById("role-badge");
-  if (badge) badge.textContent = isAdmin ? "Admin" : "Petugas Galeri";
-
-  document.querySelectorAll("[data-admin-only]").forEach((el) => {
-    el.style.display = isAdmin ? "" : "none";
-  });
-
-  if (!isAdmin) {
-    document.querySelectorAll(".admin-nav button").forEach((b) => b.classList.remove("is-active"));
-    document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
-    document.querySelector('[data-panel="panel-galeri"]').classList.add("is-active");
-    document.getElementById("panel-galeri").classList.add("is-active");
-  }
-}
-
-function initProfilRichEditors() {
-  RICHTEXT_PROFIL_KEYS.forEach((key) => {
-    if (richEditors[key]) return; // jangan buat ulang kalau sudah ada
-    const container = document.getElementById(`editor-${key}`);
-    if (!container || typeof Quill === "undefined") return;
-    richEditors[key] = new Quill(container, {
-      theme: "snow",
-      modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["clean"]] }
-    });
-    richEditors[key].on("text-change", () => {
-      document.querySelector(`#profil-form [name="${key}"]`).value = richEditors[key].root.innerHTML;
-    });
-  });
-}
-
-/* ---------------- SIDEBAR NAV ---------------- */
 function initSidebar() {
-  const buttons = document.querySelectorAll(".admin-nav button");
-  buttons.forEach((btn) => {
+  document.querySelectorAll(".admin-nav button").forEach((btn) => {
     btn.addEventListener("click", () => {
-      buttons.forEach((b) => b.classList.remove("is-active"));
+      document.querySelectorAll(".admin-nav button, .admin-panel").forEach((el) => el.classList.remove("is-active"));
       btn.classList.add("is-active");
-      document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
       document.getElementById(btn.dataset.panel).classList.add("is-active");
     });
   });
 }
 
-/* ---------------- PROFIL & KONTAK ---------------- */
-async function loadProfilForm() {
-  const [data, rawProfil] = await Promise.all([apiGet("all"), apiGet("profilAdmin", { token: TOKEN })]);
-  const profil = data.profil || {};
-  const settings = data.settings || {};
-  const form = document.getElementById("profil-form");
-  [...PROFIL_KEYS, ...SETTINGS_KEYS].forEach((key) => {
-    const input = form.querySelector(`[name="${key}"]`);
-    if (!input) return;
-    // LogoURL disimpan sebagai ID file mentah di hidden input (dari profilAdmin),
-    // supaya kalau disimpan ulang tanpa ganti foto, ID-nya tidak tertimpa data URI.
-    const value = key === "LogoURL" ? (rawProfil.LogoURL || "") : (PROFIL_KEYS.includes(key) ? profil[key] : settings[key]) || "";
-    input.value = value;
-    if (richEditors[key]) richEditors[key].root.innerHTML = value;
+function initProfilRichEditors() {
+  RICHTEXT_PROFIL_KEYS.forEach((key) => {
+    if (richEditors[key] || typeof Quill === "undefined") return;
+    richEditors[key] = new Quill(document.getElementById("editor-" + key), {
+      theme: "snow",
+      modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["clean"]] }
+    });
+    richEditors[key].on("text-change", () => {
+      document.querySelector('#profil-form [name="' + key + '"]').value = richEditors[key].root.innerHTML;
+    });
   });
+}
 
-  const logoPreview = document.getElementById("preview-LogoURL");
-  if (logoPreview) logoPreview.src = profil.LogoURL || ""; // versi sudah diresolusi (data URI), untuk pratinjau
+async function loadProfilForm() {
+  const [rawProfil, settings] = await Promise.all([
+    apiGet("profilAdmin", { token: TOKEN }),
+    apiGet("settings")
+  ]);
+  const form = document.getElementById("profil-form");
+  [...PROFIL_KEYS, ...SETTINGS_KEYS].forEach((k) => {
+    const input = form.querySelector('[name="' + k + '"]');
+    if (!input) return;
+    const val = (PROFIL_KEYS.includes(k) ? rawProfil[k] : settings[k]) || "";
+    input.value = val;
+    if (richEditors[k]) richEditors[k].root.innerHTML = val;
+  });
+  MENU_SETTINGS = {};
+  MENU_ITEMS.forEach((m) => {
+    const raw = settings["Menu_" + m.key];
+    MENU_SETTINGS["Menu_" + m.key] = raw === undefined || raw === "" || String(raw).toLowerCase() !== "false";
+  });
+  renderMenuToggles();
+  if (rawProfil.NamaSekolah) document.querySelectorAll("[data-nama-sekolah]").forEach((el) => el.textContent = rawProfil.NamaSekolah);
+}
 
-  const schoolName = profil.NamaSekolah;
-  if (schoolName) {
-    document.querySelectorAll("[data-nama-sekolah]").forEach((el) => (el.textContent = schoolName));
-  }
+function renderMenuToggles() {
+  const container = document.getElementById("menu-toggle-list");
+  if (!container) return;
+  container.innerHTML = MENU_ITEMS.map((m) => {
+    const isOn = MENU_SETTINGS["Menu_" + m.key] !== false;
+    return `
+      <div class="toggle-row">
+        <div><b>${escapeHTML(m.label)}</b><span>${escapeHTML(m.desc)}</span></div>
+        <button type="button" class="switch-btn ${isOn ? "is-on" : ""}" data-toggle-menu="${m.key}">${isOn ? "Aktif" : "Nonaktif"}</button>
+      </div>`;
+  }).join("") + `
+    <div class="toggle-row">
+      <div><b>Akun Saya</b><span>Terkunci aktif agar Admin dan Editor selalu bisa mengelola akun.</span></div>
+      <button type="button" class="switch-btn is-on" disabled>Selalu Aktif</button>
+    </div>`;
+  container.querySelectorAll("[data-toggle-menu]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = "Menu_" + btn.dataset.toggleMenu;
+      MENU_SETTINGS[key] = !MENU_SETTINGS[key];
+      renderMenuToggles();
+    });
+  });
+}
+
+function initMenuSaveButton() {
+  const btn = document.getElementById("save-menus-btn");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    const values = {};
+    MENU_ITEMS.forEach((m) => { values["Menu_" + m.key] = MENU_SETTINGS["Menu_" + m.key] ? "true" : "false"; });
+    const res = await apiPost({ action: "saveKeyValue", sheet: "Settings", values });
+    btn.disabled = false;
+    document.getElementById("menu-alert").innerHTML = res.success
+      ? alertBox("ok", "Pengaturan visibilitas menu web utama disimpan.")
+      : alertBox("err", res.message || "Gagal menyimpan.");
+  });
 }
 
 function initLogoUpload() {
-  const fileInput = document.getElementById("upload-LogoURL");
-  if (!fileInput) return;
-  const statusEl = document.getElementById("status-LogoURL");
-  const previewImg = document.getElementById("preview-LogoURL");
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files[0];
+  const input = document.getElementById("upload-LogoURL");
+  if (!input) return;
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
     if (!file) return;
-    statusEl.textContent = "Mengompres & mengunggah...";
+    const status = document.getElementById("status-LogoURL");
+    status.textContent = "Mengunggah…";
     try {
-      const { base64, mimeType, filename } = await compressImage(file, 500, 0.9);
-      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename, category: "profil" });
+      const img = await compressImage(file, 500, 0.9);
+      const data = await apiPost({ action: "uploadImage", ...img, category: "profil" });
       if (data.success) {
         document.querySelector('#profil-form [name="LogoURL"]').value = data.id;
-        previewImg.src = `data:${mimeType};base64,${base64}`;
-        statusEl.textContent = "Berhasil diunggah. Klik \"Simpan Perubahan\" untuk menerapkan.";
-      } else {
-        statusEl.textContent = "Gagal: " + (data.message || "tidak diketahui.");
-      }
-    } catch (err) {
-      statusEl.textContent = "Gagal memproses gambar: " + err.message;
-    }
+        document.getElementById("preview-LogoURL").src = "data:" + img.mimeType + ";base64," + img.base64;
+        status.textContent = "Berhasil diunggah. Klik Simpan Perubahan.";
+      } else { status.textContent = "Gagal: " + (data.message || "error"); }
+    } catch (err) { status.textContent = err.message; }
   });
 }
 
@@ -258,419 +328,310 @@ function initProfilForm() {
   const form = document.getElementById("profil-form");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const alertEl = document.getElementById("profil-alert");
-    alertEl.innerHTML = "";
-    const profilValues = {};
-    const settingsValues = {};
-    PROFIL_KEYS.forEach((k) => (profilValues[k] = form.querySelector(`[name="${k}"]`).value));
-    SETTINGS_KEYS.forEach((k) => (settingsValues[k] = form.querySelector(`[name="${k}"]`).value));
-
-    const r1 = await apiPost({ action: "saveKeyValue", sheet: "Profil", values: profilValues });
-    const r2 = await apiPost({ action: "saveKeyValue", sheet: "Settings", values: settingsValues });
-
-    if (r1.success && r2.success) {
-      alertEl.innerHTML = alertBox("ok", "Perubahan berhasil disimpan.");
-    } else {
-      alertEl.innerHTML = alertBox("err", r1.message || r2.message || "Gagal menyimpan.");
-    }
+    const btn = document.getElementById("save-profil-btn");
+    btn.disabled = true;
+    const profilValues = {}; const settingsValues = {};
+    PROFIL_KEYS.forEach((k) => profilValues[k] = form.querySelector('[name="' + k + '"]').value);
+    SETTINGS_KEYS.forEach((k) => settingsValues[k] = form.querySelector('[name="' + k + '"]').value);
+    const [r1, r2] = await Promise.all([
+      apiPost({ action: "saveKeyValue", sheet: "Profil", values: profilValues }),
+      apiPost({ action: "saveKeyValue", sheet: "Settings", values: settingsValues })
+    ]);
+    btn.disabled = false;
+    document.getElementById("profil-alert").innerHTML = (r1.success && r2.success)
+      ? alertBox("ok", "Perubahan disimpan.")
+      : alertBox("err", r1.message || r2.message || "Gagal menyimpan.");
   });
 }
 
-/* ---------------- GANTI PASSWORD ---------------- */
 function initPasswordForm() {
   const form = document.getElementById("password-form");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const alertEl = document.getElementById("akun-alert");
-    alertEl.innerHTML = "";
-    const data = await apiPost({
-      action: "changePassword",
-      oldPassword: form.oldPassword.value,
-      newPassword: form.newPassword.value
-    });
-    if (data.success) {
-      alertEl.innerHTML = alertBox("ok", "Password berhasil diganti.");
-      form.reset();
-    } else {
-      alertEl.innerHTML = alertBox("err", data.message || "Gagal mengganti password.");
-    }
+    const data = await apiPost({ action: "changePassword", oldPassword: form.oldPassword.value, newPassword: form.newPassword.value });
+    document.getElementById("akun-alert").innerHTML = data.success
+      ? alertBox("ok", "Password berhasil diganti.")
+      : alertBox("err", data.message || "Gagal mengganti password.");
+    if (data.success) form.reset();
   });
 }
 
-/* ---------------- LABEL GALERI ---------------- */
+/* EXCEL IMPORT & TEMPLATE */
+function initExcelControls() {
+  document.querySelectorAll("[data-template]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (typeof XLSX === "undefined") return;
+      const type = btn.dataset.template;
+      const sample = type === "pegawai"
+        ? [{ Nama: "Ahmad Hidayat, S.Pd.", NIP: "19800101 200501 1 001", Jabatan: "Guru Matematika", JenisKelamin: "Laki-laki", Status: "Aktif", FotoURL: "" }]
+        : [{ Nama: "Rizky Pratama", TahunLulus: 2020, KeteranganSaatIni: "Mahasiswa UNILA", JenisKelamin: "Laki-laki", Testimoni: "Sekolah terbaik di Krui.", FotoURL: "" }];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, type === "pegawai" ? "Pegawai" : "Alumni");
+      XLSX.writeFile(wb, "Template_" + type + ".xlsx");
+    });
+  });
+
+  document.querySelectorAll("[data-import]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      const type = input.dataset.import;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+      const parsed = raw.map((r) => {
+        const nama = String(r.Nama || r["Nama Lengkap"] || "").trim();
+        if (!nama) return null;
+        const jk = normalizeGender(r.JenisKelamin || r["Jenis Kelamin"] || r.JK || r.Gender);
+        return type === "pegawai"
+          ? { Nama: nama, NIP: String(r.NIP || "-"), Jabatan: String(r.Jabatan || "Guru"), JenisKelamin: jk, Status: String(r.Status || "Aktif"), FotoURL: String(r.FotoURL || "") }
+          : { Nama: nama, TahunLulus: Number(r.TahunLulus || r["Tahun Lulus"] || new Date().getFullYear()), KeteranganSaatIni: String(r.KeteranganSaatIni || r["Keterangan Saat Ini"] || "-"), JenisKelamin: jk, Testimoni: String(r.Testimoni || ""), FotoURL: String(r.FotoURL || "") };
+      }).filter(Boolean);
+
+      const box = document.getElementById("import-" + type);
+      if (!parsed.length) {
+        box.innerHTML = alertBox("err", "Tidak ada baris valid dengan kolom Nama.");
+        return;
+      }
+      box.innerHTML = `
+        <div class="form-panel">
+          <h3>Pratinjau Impor Excel (${parsed.length} baris)</h3>
+          <div class="admin-table-wrap" style="margin-bottom:14px;">
+            <table class="admin-table">
+              <thead><tr><th>Nama</th><th>Jenis Kelamin</th><th>Keterangan</th></tr></thead>
+              <tbody>${parsed.slice(0, 8).map((x) => `<tr><td>${escapeHTML(x.Nama)}</td><td>${escapeHTML(x.JenisKelamin)}</td><td>${escapeHTML(x.Jabatan || x.KeteranganSaatIni)}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn--primary" id="confirm-import-${type}">Simpan Semua ke Spreadsheet</button>
+            <button type="button" class="btn btn--outline" id="cancel-import-${type}">Batal</button>
+          </div>
+        </div>`;
+      document.getElementById("cancel-import-" + type).addEventListener("click", () => { box.innerHTML = ""; input.value = ""; });
+      document.getElementById("confirm-import-" + type).addEventListener("click", async (e) => {
+        e.target.disabled = true;
+        const res = await apiPost({ action: "bulkSaveRows", sheet: type === "pegawai" ? "Pegawai" : "Alumni", rows: parsed });
+        if (res.success) {
+          box.innerHTML = alertBox("ok", res.inserted + " data berhasil diimpor.");
+          loadResource(type);
+        } else {
+          box.innerHTML = alertBox("err", res.message || "Gagal impor.");
+        }
+        input.value = "";
+      });
+    });
+  });
+}
+
+/* LABELS */
 async function loadGaleriLabels() {
   const list = await apiGet("galeriLabel");
   GALERI_LABELS = Array.isArray(list) ? list : [];
-  renderLabelList();
-}
-
-function renderLabelList() {
   const el = document.getElementById("label-list");
   if (!el) return;
-  if (!GALERI_LABELS.length) {
-    el.innerHTML = `<span style="color:var(--ink-soft);font-size:0.85rem;">Belum ada label.</span>`;
-    return;
-  }
   el.innerHTML = GALERI_LABELS.map((l) => `
-    <span style="display:inline-flex;align-items:center;gap:6px;background:var(--sage-50);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:0.85rem;color:var(--teal-900);">
+    <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--sage-50);font-size:0.85rem;">
       ${escapeHTML(l.Nama)}
-      <button type="button" data-delete-label="${escapeHTML(String(l.ID))}" style="background:none;border:none;cursor:pointer;color:var(--ink-soft);font-weight:700;line-height:1;">×</button>
-    </span>
-  `).join("");
-  el.querySelectorAll("[data-delete-label]").forEach((btn) =>
-    btn.addEventListener("click", () => deleteLabel(btn.dataset.deleteLabel))
-  );
+      <button type="button" data-del-label="${escapeAttr(String(l.ID))}" style="background:none;border:none;cursor:pointer;color:var(--ink-soft);font-weight:700;">&times;</button>
+    </span>`).join("");
+  el.querySelectorAll("[data-del-label]").forEach((btn) => btn.addEventListener("click", async () => {
+    await apiPost({ action: "deleteRow", sheet: "Label", idField: "ID", id: btn.dataset.delLabel });
+    loadGaleriLabels();
+  }));
 }
-
 function initLabelForm() {
   const btn = document.getElementById("add-label-btn");
   if (!btn) return;
-  const input = document.getElementById("new-label-input");
   btn.addEventListener("click", async () => {
+    const input = document.getElementById("new-label-input");
     const nama = input.value.trim();
     if (!nama) return;
-    const data = await apiPost({ action: "saveRow", sheet: "Label", idField: "ID", row: { Nama: nama } });
-    if (data.success) {
-      input.value = "";
-      loadGaleriLabels();
-    } else {
-      alert(data.message || "Gagal menambah label.");
-    }
+    await apiPost({ action: "saveRow", sheet: "Label", idField: "ID", row: { Nama: nama } });
+    input.value = "";
+    loadGaleriLabels();
   });
 }
 
-async function deleteLabel(id) {
-  if (!confirm("Hapus label ini? Foto yang sudah memakai label ini tidak ikut terhapus, hanya labelnya hilang dari daftar pilihan.")) return;
-  const data = await apiPost({ action: "deleteRow", sheet: "Label", idField: "ID", id });
-  if (data.success) loadGaleriLabels();
-  else alert(data.message || "Gagal menghapus label.");
-}
-
-/* ---------------- AKUN PENGGUNA (hanya Admin) ---------------- */
+/* USERS */
 async function loadUserAccounts() {
   const users = await apiGet("users", { token: TOKEN });
-  renderUserTable(Array.isArray(users) ? users : []);
-}
-
-function renderUserTable(users) {
   const el = document.getElementById("table-user");
   if (!el) return;
-  if (!users.length) {
-    el.innerHTML = `<div class="empty-state">Belum ada akun pengguna.</div>`;
-    return;
-  }
-  el.innerHTML = `
-    <table class="admin-table">
-      <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr></thead>
-      <tbody>
-        ${users.map((u) => `
-          <tr>
-            <td>${escapeHTML(u.Username)}</td>
-            <td>${escapeHTML(u.NamaPengguna || "-")}</td>
-            <td>${u.Role === "Admin" ? "Admin (akses penuh)" : "Petugas Galeri"}</td>
-            <td class="row-actions">
-              <button class="action-edit" data-reset-user="${escapeHTML(u.Username)}">Reset Password</button>
-              ${u.Username === CURRENT_USERNAME ? "" : `<button class="action-delete" data-delete-user="${escapeHTML(u.Username)}">Hapus</button>`}
-            </td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-  `;
-  el.querySelectorAll("[data-delete-user]").forEach((b) =>
-    b.addEventListener("click", () => deleteUserAccount(b.dataset.deleteUser))
-  );
-  el.querySelectorAll("[data-reset-user]").forEach((b) =>
-    b.addEventListener("click", () => resetUserPassword(b.dataset.resetUser))
-  );
+  el.innerHTML = `<div class="admin-table-wrap"><table class="admin-table">
+    <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr></thead>
+    <tbody>${(Array.isArray(users) ? users : []).map((u) => `
+      <tr>
+        <td>${escapeHTML(u.Username)}</td>
+        <td>${escapeHTML(u.NamaPengguna || "-")}</td>
+        <td>${escapeHTML(u.Role)}</td>
+        <td class="row-actions">
+          ${u.Username === CURRENT_USERNAME ? "" : `<button class="action-delete" data-del-user="${escapeAttr(u.Username)}">Hapus</button>`}
+        </td>
+      </tr>`).join("")}</tbody></table></div>`;
+  el.querySelectorAll("[data-del-user]").forEach((b) => b.addEventListener("click", async () => {
+    await apiPost({ action: "deleteUser", username: b.dataset.delUser });
+    loadUserAccounts();
+  }));
 }
-
 function initAddUserButton() {
   const btn = document.getElementById("add-user-btn");
   if (!btn) return;
-  btn.addEventListener("click", () => openUserForm());
-}
-
-function openUserForm() {
-  const container = document.getElementById("form-user");
-  container.innerHTML = `
-    <div class="form-panel">
-      <h3>Tambah Pengguna</h3>
-      <div class="crud-alert"></div>
-      <form id="user-form">
-        <div class="form-grid">
-          <div class="field"><label>Username</label><input name="username" type="text" required></div>
-          <div class="field"><label>Password</label><input name="password" type="password" required minlength="6"></div>
-          <div class="field"><label>Nama Pengguna</label><input name="nama" type="text" required></div>
-          <div class="field"><label>Peran</label>
-            <select name="role">
-              <option value="PetugasGaleri">Petugas Galeri (hanya kelola Galeri)</option>
-              <option value="Admin">Admin (akses penuh)</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn--primary">Simpan</button>
-          <button type="button" class="btn btn--outline" data-cancel>Batal</button>
-        </div>
-      </form>
-    </div>
-  `;
-  const form = container.querySelector("form");
-  form.querySelector("[data-cancel]").addEventListener("click", () => (container.innerHTML = ""));
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const alertEl = container.querySelector(".crud-alert");
-    const data = await apiPost({
-      action: "createUser",
-      username: form.username.value.trim(),
-      password: form.password.value,
-      nama: form.nama.value.trim(),
-      role: form.role.value
+  btn.addEventListener("click", () => {
+    const box = document.getElementById("form-user");
+    box.innerHTML = `<div class="form-panel"><h3>Tambah Pengguna</h3><div id="user-alert"></div>
+      <form id="new-user-form"><div class="form-grid">
+        <div class="field"><label>Username</label><input name="username" required></div>
+        <div class="field"><label>Password (min. 6)</label><input name="password" type="password" minlength="6" required></div>
+        <div class="field"><label>Nama Pengguna</label><input name="nama" required></div>
+        <div class="field"><label>Peran</label><select name="role"><option value="Editor">Editor (Pengumuman &amp; Galeri)</option><option value="PetugasGaleri">Petugas Galeri (+ Pengumuman)</option><option value="Admin">Admin (Akses Penuh)</option></select></div>
+      </div><div class="form-actions"><button type="submit" class="btn btn--primary">Simpan</button><button type="button" class="btn btn--outline" data-cancel>Batal</button></div></form></div>`;
+    box.querySelector("[data-cancel]").addEventListener("click", () => box.innerHTML = "");
+    box.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const res = await apiPost({ action: "createUser", username: f.username.value.trim(), password: f.password.value, nama: f.nama.value.trim(), role: f.role.value });
+      if (res.success) { box.innerHTML = ""; loadUserAccounts(); }
+      else { document.getElementById("user-alert").innerHTML = alertBox("err", res.message || "Gagal."); }
     });
-    if (data.success) {
-      container.innerHTML = "";
-      loadUserAccounts();
-    } else {
-      alertEl.innerHTML = alertBox("err", data.message || "Gagal menambah pengguna.");
-    }
   });
 }
 
-async function deleteUserAccount(username) {
-  if (!confirm(`Hapus akun "${username}"? Pengguna ini tidak akan bisa login lagi.`)) return;
-  const data = await apiPost({ action: "deleteUser", username });
-  if (data.success) loadUserAccounts();
-  else alert(data.message || "Gagal menghapus akun.");
-}
-
-async function resetUserPassword(username) {
-  const newPassword = prompt(`Masukkan password baru untuk "${username}" (minimal 6 karakter):`);
-  if (!newPassword) return;
-  if (newPassword.length < 6) {
-    alert("Password minimal 6 karakter.");
-    return;
-  }
-  const data = await apiPost({ action: "resetUserPassword", username, newPassword });
-  if (data.success) alert("Password berhasil direset. Beri tahu penggunanya.");
-  else alert(data.message || "Gagal reset password.");
-}
-
-/* ---------------- CRUD GENERIK (Berita/Galeri/Pegawai/Alumni) ---------------- */
+/* GENERIC CRUD */
 function initAddButtons() {
-  document.querySelectorAll("[data-add]").forEach((btn) => {
-    btn.addEventListener("click", () => openForm(btn.dataset.add, null));
-  });
+  document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", () => openForm(btn.dataset.add, null)));
 }
-
 async function loadResource(key) {
   const res = RESOURCES[key];
   const items = await apiGet(res.listAction, { token: TOKEN });
   renderTable(key, Array.isArray(items) ? items : []);
 }
-
 function renderTable(key, items) {
   const res = RESOURCES[key];
-  const container = document.getElementById(`table-${key}`);
-  if (!items.length) {
-    container.innerHTML = `<div class="empty-state">Belum ada data ${res.title.toLowerCase()}.</div>`;
-    return;
-  }
-  const imageCol = res.columns.find((c) => c.type === "image");
-  container.innerHTML = `
-    <table class="admin-table">
-      <thead><tr>
-        ${imageCol ? "<th></th>" : ""}
-        ${res.tableColumns.map((c) => `<th>${c}</th>`).join("")}
-        <th></th>
-      </tr></thead>
-      <tbody>
-        ${items.map((item) => `
-          <tr>
-            ${imageCol ? `<td><img class="thumb" src="${escapeHTML(item[imageCol.key + "Preview"] || "")}" alt=""></td>` : ""}
-            ${res.tableColumns.map((c) => `<td>${escapeHTML(item[c] ?? "")}</td>`).join("")}
-            <td class="row-actions">
-              <button class="action-edit" data-edit="${key}" data-id="${item[res.idField]}">Edit</button>
-              <button class="action-delete" data-del="${key}" data-id="${item[res.idField]}">Hapus</button>
-            </td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-  `;
+  const el = document.getElementById("table-" + key);
+  if (!el) return;
+  if (!items.length) { el.innerHTML = '<div class="empty-state">Belum ada data.</div>'; return; }
+  const imgCol = res.columns.find((c) => c.type === "image");
+  const isPerson = key === "pegawai" || key === "alumni";
+  el.innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>
+    ${imgCol ? "<th>Foto</th>" : ""}${res.tableColumns.map((c) => "<th>" + escapeHTML(c) + "</th>").join("")}<th></th>
+  </tr></thead><tbody>${items.map((item) => {
+    const src = imgCol ? (item[imgCol.key + "Preview"] || (isPerson ? defaultAvatar(item.JenisKelamin) : "")) : "";
+    return `<tr>
+      ${imgCol ? `<td>${src ? `<img class="thumb ${isPerson ? "" : "thumb--rect"}" data-preview-idx="${item[res.idField]}" src="${escapeAttr(src)}" alt="">` : "-"}</td>` : ""}
+      ${res.tableColumns.map((c) => "<td>" + escapeHTML(item[c] ?? "") + "</td>").join("")}
+      <td class="row-actions">
+        <button class="action-edit" data-edit="${key}" data-id="${item[res.idField]}">Edit</button>
+        <button class="action-delete" data-del="${key}" data-id="${item[res.idField]}">Hapus</button>
+      </td></tr>`;
+  }).join("")}</tbody></table></div>`;
 
-  container.querySelectorAll("[data-edit]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const item = items.find((it) => String(it[res.idField]) === b.dataset.id);
-      openForm(key, item);
-    })
-  );
-  container.querySelectorAll("[data-del]").forEach((b) =>
-    b.addEventListener("click", () => deleteItem(key, b.dataset.id))
-  );
+  el.querySelectorAll("[data-preview-idx]").forEach((img) => img.addEventListener("click", () => {
+    const item = items.find((x) => String(x[res.idField]) === img.dataset.previewIdx);
+    if (!item) return;
+    document.getElementById("admin-preview-img").src = img.src;
+    document.getElementById("admin-preview-title").textContent = item.Nama || item.Judul || "";
+    document.getElementById("admin-preview-meta").textContent = item.Jabatan || item.KeteranganSaatIni || item.Tanggal || "";
+    const quoteEl = document.getElementById("admin-preview-quote");
+    if (key === "alumni" && item.Testimoni) { quoteEl.textContent = "“" + item.Testimoni + "”"; quoteEl.style.display = "block"; }
+    else { quoteEl.style.display = "none"; }
+    document.getElementById("admin-preview-modal").classList.add("is-open");
+  }));
+  el.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openForm(key, items.find((x) => String(x[res.idField]) === b.dataset.id))));
+  el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+    await apiPost({ action: "deleteRow", sheet: res.sheet, idField: res.idField, id: b.dataset.id });
+    loadResource(key);
+  }));
 }
 
 function openForm(key, item) {
   const res = RESOURCES[key];
-  const container = document.getElementById(`form-${key}`);
-  const isEdit = !!item;
-
-  container.innerHTML = `
-    <div class="form-panel">
-      <h3>${isEdit ? "Edit" : "Tambah"} ${res.title}</h3>
-      <div class="crud-alert"></div>
-      <form data-resource="${key}">
-        <div class="form-grid">
-          ${res.columns.map((col) => fieldHTML(col, item)).join("")}
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn--primary">Simpan</button>
-          <button type="button" class="btn btn--outline" data-cancel>Batal</button>
-        </div>
-      </form>
-    </div>
-  `;
-
-  const form = container.querySelector("form");
+  const box = document.getElementById("form-" + key);
+  box.innerHTML = `<div class="form-panel"><h3>${item ? "Edit" : "Tambah"} ${res.title}</h3><div class="crud-alert"></div>
+    <form><div class="form-grid">${res.columns.map((col) => fieldHTML(col, item, key)).join("")}</div>
+    <div class="form-actions"><button type="submit" class="btn btn--primary">Simpan</button><button type="button" class="btn btn--outline" data-cancel>Batal</button></div></form></div>`;
+  const form = box.querySelector("form");
   res.columns.filter((c) => c.type === "image").forEach((col) => wireImageField(form, col, key));
-  res.columns.filter((c) => c.type === "richtext").forEach((col) => wireRichTextField(form, col));
-  form.querySelector("[data-cancel]").addEventListener("click", () => (container.innerHTML = ""));
-  form.addEventListener("submit", (e) => submitForm(e, key, item, res));
+  res.columns.filter((c) => c.type === "richtext").forEach((col) => wireRichText(form, col, item ? item[col.key] : ""));
+  form.querySelector("[data-cancel]").addEventListener("click", () => box.innerHTML = "");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    const rowData = {};
+    res.columns.forEach((col) => rowData[col.key] = form.querySelector('[name="' + col.key + '"]').value);
+    if (item) rowData[res.idField] = item[res.idField];
+    const data = await apiPost({ action: "saveRow", sheet: res.sheet, idField: res.idField, row: rowData });
+    btn.disabled = false;
+    if (data.success) { box.innerHTML = ""; loadResource(key); }
+    else { box.querySelector(".crud-alert").innerHTML = alertBox("err", data.message || "Gagal menyimpan."); }
+  });
 }
 
-function fieldHTML(col, item) {
-  const value = item ? (item[col.key] ?? "") : "";
-  const widthClass = col.full ? "field--full" : "";
-
-  if (col.type === "textarea") {
-    return `<div class="field ${widthClass}"><label>${col.label}</label><textarea name="${col.key}" rows="4">${escapeHTML(value)}</textarea></div>`;
-  }
-  if (col.type === "select-dynamic") {
-    return `<div class="field ${widthClass}"><label>${col.label}</label>
-      <select name="${col.key}">
-        <option value="">— Pilih label —</option>
-        ${GALERI_LABELS.map((l) => `<option value="${escapeHTML(l.Nama)}" ${value === l.Nama ? "selected" : ""}>${escapeHTML(l.Nama)}</option>`).join("")}
-      </select>
-    </div>`;
-  }
-  if (col.type === "select") {
-    return `<div class="field ${widthClass}"><label>${col.label}</label>
-      <select name="${col.key}">${col.options.map((o) => `<option value="${o}" ${value === o ? "selected" : ""}>${o}</option>`).join("")}</select>
-    </div>`;
-  }
-  if (col.type === "richtext") {
-    return `<div class="field ${widthClass}">
-      <label>${col.label}</label>
-      <div class="richtext-editor" data-richtext="${col.key}">${value}</div>
-      <input type="hidden" name="${col.key}">
-    </div>`;
-  }
+function fieldHTML(col, item, key) {
+  const val = item ? (item[col.key] ?? "") : "";
+  const full = col.full ? "field--full" : "";
+  if (col.type === "textarea") return `<div class="field ${full}"><label>${col.label}</label><textarea name="${col.key}" rows="4">${escapeHTML(val)}</textarea></div>`;
+  if (col.type === "select") return `<div class="field ${full}"><label>${col.label}</label><select name="${col.key}">${col.options.map((o) => `<option value="${o}" ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>`;
+  if (col.type === "select-dynamic") return `<div class="field ${full}"><label>${col.label}</label><select name="${col.key}"><option value="">— Pilih Label —</option>${GALERI_LABELS.map((l) => `<option value="${escapeAttr(l.Nama)}" ${val === l.Nama ? "selected" : ""}>${escapeHTML(l.Nama)}</option>`).join("")}</select></div>`;
+  if (col.type === "richtext") return `<div class="field ${full}"><label>${col.label}</label><div class="richtext-editor" data-richtext="${col.key}"></div><input type="hidden" name="${col.key}"></div>`;
   if (col.type === "image") {
-    const previewValue = item ? (item[col.key + "Preview"] || "") : "";
-    return `<div class="field ${widthClass}">
-      <label>${col.label}</label>
-      <div class="img-field">
-        <img class="img-preview" src="${escapeHTML(previewValue)}" alt="">
-        <div>
-          <input type="file" accept="image/*" data-image-input="${col.key}">
-          <div class="upload-status" data-image-status="${col.key}"></div>
-        </div>
-      </div>
-      <input type="hidden" name="${col.key}" value="${escapeHTML(value)}">
-    </div>`;
+    const isPerson = key === "pegawai" || key === "alumni";
+    const preview = (item && item[col.key + "Preview"]) || (isPerson ? defaultAvatar(item ? item.JenisKelamin : "Laki-laki") : "");
+    return `<div class="field ${full}"><label>${col.label}</label><div class="img-field"><img class="img-preview" src="${escapeAttr(preview)}" alt=""><div><input type="file" accept="image/*" data-image-input="${col.key}"><div class="upload-status" data-image-status="${col.key}"></div></div></div><input type="hidden" name="${col.key}" value="${escapeAttr(val)}"></div>`;
   }
-  return `<div class="field ${widthClass}"><label>${col.label}</label><input name="${col.key}" type="${col.type}" value="${escapeHTML(value)}" ${col.required ? "required" : ""}></div>`;
+  return `<div class="field ${full}"><label>${col.label}</label><input name="${col.key}" type="${col.type}" value="${escapeAttr(val)}" ${col.required ? "required" : ""}></div>`;
 }
 
 function wireImageField(form, col, category) {
-  const fileInput = form.querySelector(`[data-image-input="${col.key}"]`);
-  const statusEl = form.querySelector(`[data-image-status="${col.key}"]`);
-  const hiddenInput = form.querySelector(`[name="${col.key}"]`);
-  const previewImg = fileInput.closest(".img-field").querySelector(".img-preview");
-
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files[0];
+  const input = form.querySelector('[data-image-input="' + col.key + '"]');
+  const status = form.querySelector('[data-image-status="' + col.key + '"]');
+  const hidden = form.querySelector('[name="' + col.key + '"]');
+  const preview = input.closest(".img-field").querySelector(".img-preview");
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
     if (!file) return;
-    statusEl.textContent = "Mengompres & mengunggah...";
+    status.textContent = "Mengunggah…";
     try {
-      const { base64, mimeType, filename } = await compressImage(file);
-      const data = await apiPost({ action: "uploadImage", base64, mimeType, filename, category });
-      if (data.success) {
-        hiddenInput.value = data.id; // disimpan ke sheet sebagai ID file, bukan URL
-        previewImg.src = `data:${mimeType};base64,${base64}`; // pratinjau dari data yang sudah ada di browser
-        statusEl.textContent = "Berhasil diunggah.";
-      } else {
-        statusEl.textContent = "Gagal: " + (data.message || "tidak diketahui.");
-      }
-    } catch (err) {
-      statusEl.textContent = "Gagal memproses gambar: " + err.message;
-    }
+      const img = await compressImage(file);
+      const data = await apiPost({ action: "uploadImage", ...img, category });
+      if (data.success) { hidden.value = data.id; preview.src = "data:" + img.mimeType + ";base64," + img.base64; status.textContent = "Berhasil diunggah."; }
+      else { status.textContent = "Gagal: " + (data.message || "error"); }
+    } catch (err) { status.textContent = err.message; }
   });
 }
 
-function wireRichTextField(form, col) {
-  const container = form.querySelector(`[data-richtext="${col.key}"]`);
-  const hiddenInput = form.querySelector(`[name="${col.key}"]`);
+function wireRichText(form, col, initialHtml) {
+  const container = form.querySelector('[data-richtext="' + col.key + '"]');
+  const hidden = form.querySelector('[name="' + col.key + '"]');
   if (!container || typeof Quill === "undefined") return;
-  const quill = new Quill(container, {
-    theme: "snow",
-    modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["link"], ["clean"]] }
-  });
-  hiddenInput.value = quill.root.innerHTML;
-  quill.on("text-change", () => (hiddenInput.value = quill.root.innerHTML));
+  const quill = new Quill(container, { theme: "snow", modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["link"], ["clean"]] } });
+  quill.root.innerHTML = initialHtml || "";
+  hidden.value = quill.root.innerHTML;
+  quill.on("text-change", () => hidden.value = quill.root.innerHTML);
 }
 
-// Perkecil gambar di browser dulu sebelum diunggah (hemat kuota & lebih cepat dibuka)
-function compressImage(file, maxWidth = 1200, quality = 0.82) {
+function compressImage(file, maxWidth = 1000, quality = 0.82) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Gagal membaca file."));
-    reader.onload = (e) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error("Gagal membaca file."));
+    r.onload = (e) => {
       const img = new Image();
-      img.onerror = () => reject(new Error("File bukan gambar yang valid."));
+      img.onerror = () => reject(new Error("File bukan gambar valid."));
       img.onload = () => {
         let w = img.width, h = img.height;
-        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
-        const canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        resolve({
-          base64: dataUrl.split(",")[1],
-          mimeType: "image/jpeg",
-          filename: file.name.replace(/\.[^.]+$/, "") + ".jpg"
-        });
+        if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        const url = c.toDataURL("image/jpeg", quality);
+        resolve({ base64: url.split(",")[1], mimeType: "image/jpeg", filename: file.name.replace(/\.[^.]+$/, "") + ".jpg" });
       };
       img.src = e.target.result;
     };
-    reader.readAsDataURL(file);
+    r.readAsDataURL(file);
   });
 }
 
-async function submitForm(e, key, item, res) {
-  e.preventDefault();
-  const form = e.target;
-  const alertEl = form.closest(".form-panel").querySelector(".crud-alert");
-  const rowData = {};
-  res.columns.forEach((col) => (rowData[col.key] = form.querySelector(`[name="${col.key}"]`).value));
-  if (item) rowData[res.idField] = item[res.idField];
-
-  const data = await apiPost({ action: "saveRow", sheet: res.sheet, idField: res.idField, row: rowData });
-  if (data.success) {
-    document.getElementById(`form-${key}`).innerHTML = "";
-    loadResource(key);
-  } else {
-    alertEl.innerHTML = alertBox("err", data.message || "Gagal menyimpan data.");
-  }
-}
-
-async function deleteItem(key, id) {
-  const res = RESOURCES[key];
-  if (!confirm(`Hapus data ${res.title.toLowerCase()} ini? Tindakan tidak bisa dibatalkan.`)) return;
-  const data = await apiPost({ action: "deleteRow", sheet: res.sheet, idField: res.idField, id });
-  if (data.success) {
-    loadResource(key);
-  } else {
-    alert(data.message || "Gagal menghapus data.");
-  }
-}
+function alertBox(kind, text) { return '<div class="alert alert--' + kind + '">' + escapeHTML(text) + "</div>"; }
+function escapeHTML(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function escapeAttr(s) { return escapeHTML(s).replace(/"/g, "&quot;"); }

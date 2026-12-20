@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin — Website Sekolah</title>
+<title>Admin Panel v2 — SMP Negeri 2 Krui</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,53 +14,46 @@
 </head>
 <body class="admin-body">
 
-<!-- ===== LAYAR LOGIN ===== -->
 <div id="login-screen" class="login-screen">
   <div class="login-card">
     <h1>Admin Panel</h1>
-    <p class="sub">Masuk untuk mengelola konten website sekolah.</p>
+    <p class="sub">Masuk untuk mengelola website sekolah.</p>
     <div id="login-alert"></div>
     <form id="login-form">
-      <div class="field">
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text" required autocomplete="username">
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" required autocomplete="current-password">
-      </div>
-      <button type="submit" class="btn btn--primary" style="width:100%;justify-content:center;">Masuk</button>
+      <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" required autocomplete="username"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+      <button type="submit" class="btn btn--primary" style="width:100%;">Masuk</button>
     </form>
   </div>
 </div>
 
-<!-- ===== DASHBOARD ===== -->
 <div id="admin-shell" class="admin-shell" style="display:none;">
   <aside class="admin-sidebar">
     <h1>Admin Panel</h1>
-    <p class="sub" data-nama-sekolah>Website Sekolah</p>
-    <p class="role-badge" id="role-badge"></p>
+    <p class="sub" data-nama-sekolah>SMP Negeri 2 Krui</p>
+    <div class="role-label" id="role-badge"></div>
     <ul class="admin-nav">
       <li><button data-panel="panel-profil" class="is-active" data-admin-only>Profil &amp; Kontak</button></li>
+      <li><button data-panel="panel-menu" data-admin-only>Pengaturan Menu</button></li>
+      <li><button data-panel="panel-video" data-admin-only>Video Beranda</button></li>
+      <li><button data-panel="panel-pengumuman">Pengumuman</button></li>
       <li><button data-panel="panel-berita" data-admin-only>Berita</button></li>
-      <li><button data-panel="panel-galeri">Galeri</button></li>
+      <li><button data-panel="panel-galeri">Galeri &amp; Label</button></li>
       <li><button data-panel="panel-pegawai" data-admin-only>Pegawai</button></li>
       <li><button data-panel="panel-alumni" data-admin-only>Alumni</button></li>
+      <li><button data-panel="panel-kalender" data-admin-only>Kalender</button></li>
       <li><button data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button></li>
       <li><button data-panel="panel-akun">Akun Saya</button></li>
     </ul>
     <button id="logout-btn" class="logout-btn">Keluar</button>
+    <a href="index.html" class="home-link">← Buka Web Utama</a>
   </aside>
 
   <main class="admin-main">
-
-    <!-- ===== PROFIL & KONTAK ===== -->
+    <!-- PROFIL & KONTAK -->
     <section id="panel-profil" class="admin-panel is-active">
       <div class="admin-panel-head">
-        <div>
-          <h2>Profil &amp; Kontak</h2>
-          <p>Teks profil, visi-misi, kontak, dan tautan yang tampil di halaman utama.</p>
-        </div>
+        <div><h2>Profil &amp; Kontak</h2><p>Informasi identitas, visi-misi, kontak, peta, kalender embed, dan tautan sistem.</p></div>
       </div>
       <div id="profil-alert"></div>
       <form id="profil-form">
@@ -69,57 +62,28 @@
           <div class="form-grid">
             <div class="field"><label>Nama Sekolah</label><input name="NamaSekolah" type="text"></div>
             <div class="field"><label>NPSN</label><input name="NPSN" type="text"></div>
-            <div class="field">
-              <label>Jumlah Siswa</label>
-              <input name="JumlahSiswa" type="number" min="0">
-              <small>Tampil di halaman utama (bagian beranda).</small>
-            </div>
+            <div class="field"><label>Jumlah Siswa</label><input name="JumlahSiswa" type="number" min="0"></div>
             <div class="field field--full">
               <label>Logo Sekolah</label>
               <div class="img-field">
-                <img class="img-preview" id="preview-LogoURL" src="" alt="">
-                <div>
-                  <input type="file" accept="image/*" id="upload-LogoURL">
-                  <div class="upload-status" id="status-LogoURL"></div>
-                </div>
+                <img class="img-preview" id="preview-LogoURL" src="" alt="Logo">
+                <div><input type="file" accept="image/*" id="upload-LogoURL"><div class="upload-status" id="status-LogoURL"></div></div>
               </div>
               <input type="hidden" name="LogoURL">
-              <small>Tampil di samping nama sekolah pada menu navigasi.</small>
             </div>
-            <div class="field field--full">
-              <label>Sejarah</label>
-              <div class="richtext-editor" id="editor-Sejarah"></div>
-              <input type="hidden" name="Sejarah">
-            </div>
-            <div class="field field--full">
-              <label>Visi</label>
-              <div class="richtext-editor" id="editor-Visi"></div>
-              <input type="hidden" name="Visi">
-            </div>
-            <div class="field field--full">
-              <label>Misi</label>
-              <div class="richtext-editor" id="editor-Misi"></div>
-              <input type="hidden" name="Misi">
-              <small>Gunakan tombol daftar bernomor/poin pada editor untuk tiap butir misi.</small>
-            </div>
+            <div class="field field--full"><label>Sejarah</label><div class="richtext-editor" id="editor-Sejarah"></div><input type="hidden" name="Sejarah"></div>
+            <div class="field field--full"><label>Visi</label><div class="richtext-editor" id="editor-Visi"></div><input type="hidden" name="Visi"></div>
+            <div class="field field--full"><label>Misi</label><div class="richtext-editor" id="editor-Misi"></div><input type="hidden" name="Misi"></div>
           </div>
         </div>
         <div class="form-panel">
-          <h3>Kontak</h3>
+          <h3>Kontak &amp; Embed</h3>
           <div class="form-grid">
             <div class="field field--full"><label>Alamat</label><input name="Alamat" type="text"></div>
             <div class="field"><label>Telepon</label><input name="Telepon" type="text"></div>
             <div class="field"><label>Email</label><input name="Email" type="email"></div>
-          </div>
-        </div>
-        <div class="form-panel">
-          <h3>Pengaturan Tambahan</h3>
-          <div class="form-grid">
-            <div class="field field--full">
-              <label>URL Embed Google Maps</label>
-              <input name="GoogleMapsEmbedURL" type="text">
-              <small>Tempel URL-nya saja, atau boleh juga tempel seluruh kode &lt;iframe&gt; dari tombol "Embed a map" di Google Maps — keduanya didukung.</small>
-            </div>
+            <div class="field field--full"><label>URL Embed Google Maps</label><input name="GoogleMapsEmbedURL" type="text"><small>Bisa menempel URL saja atau kode &lt;iframe&gt; dari Google Maps.</small></div>
+            <div class="field field--full"><label>URL Embed Google Calendar</label><input name="GoogleCalendarEmbedURL" type="text"><small>Bisa menempel URL atau kode &lt;iframe&gt; publik Google Calendar.</small></div>
             <div class="field"><label>Instagram</label><input name="Instagram" type="text"></div>
             <div class="field"><label>Facebook</label><input name="Facebook" type="text"></div>
             <div class="field"><label>YouTube</label><input name="YouTube" type="text"></div>
@@ -129,75 +93,122 @@
             <div class="field"><label>Link Browser Ujian</label><input name="LinkUjian" type="text"></div>
           </div>
         </div>
-        <button type="submit" class="btn btn--primary">Simpan Perubahan</button>
+        <button type="submit" class="btn btn--primary" id="save-profil-btn">Simpan Perubahan</button>
       </form>
     </section>
 
-    <!-- ===== BERITA ===== -->
+    <!-- PENGATURAN MENU -->
+    <section id="panel-menu" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Pengaturan Menu Web Utama</h2><p>Aktifkan atau nonaktifkan menu dan bagian di halaman utama. Menu di panel Admin tetap tampil, dan Akun Saya selalu aktif.</p></div>
+        <button class="btn btn--primary" id="save-menus-btn">Simpan Status Menu</button>
+      </div>
+      <div id="menu-alert"></div>
+      <div id="menu-toggle-list" class="toggle-list"></div>
+    </section>
+
+    <!-- VIDEO BERANDA -->
+    <section id="panel-video" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Video Beranda (YouTube)</h2><p>Masukkan link YouTube biasa, youtu.be, atau kode embed iframe.</p></div>
+        <button class="btn btn--outline" data-add="video">+ Tambah Video</button>
+      </div>
+      <div id="form-video"></div>
+      <div id="table-video"></div>
+    </section>
+
+    <!-- PENGUMUMAN -->
+    <section id="panel-pengumuman" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Pengumuman</h2><p>Terbuka untuk Admin dan semua Editor. Atur status Publish atau Draft.</p></div>
+        <button class="btn btn--outline" data-add="pengumuman">+ Tambah Pengumuman</button>
+      </div>
+      <div id="form-pengumuman"></div>
+      <div id="table-pengumuman"></div>
+    </section>
+
+    <!-- BERITA -->
     <section id="panel-berita" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Berita</h2><p>Kelola berita dan pengumuman sekolah.</p></div>
+        <div><h2>Berita</h2><p>Kelola artikel dan liputan kegiatan sekolah.</p></div>
         <button class="btn btn--outline" data-add="berita">+ Tambah Berita</button>
       </div>
       <div id="form-berita"></div>
       <div id="table-berita"></div>
     </section>
 
-    <!-- ===== GALERI ===== -->
+    <!-- GALERI -->
     <section id="panel-galeri" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Galeri</h2><p>Unggah dan kelola foto kegiatan sekolah.</p></div>
+        <div><h2>Galeri &amp; Label</h2><p>Unggah dan kelompokkan foto kegiatan sekolah.</p></div>
         <button class="btn btn--outline" data-add="galeri">+ Tambah Foto</button>
       </div>
-
       <div class="form-panel">
         <h3>Label Galeri</h3>
-        <p style="color:var(--ink-soft);font-size:0.85rem;margin-bottom:14px;">Dipakai untuk mengelompokkan foto, juga tampil sebagai tombol filter di halaman publik.</p>
         <div id="label-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
         <div style="display:flex;gap:8px;">
-          <input type="text" id="new-label-input" placeholder="Nama label baru (mis. Ekstrakurikuler)" style="flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sage-50);font-family:var(--font-body);">
+          <input type="text" id="new-label-input" placeholder="Nama label baru" style="flex:1;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sage-50);font-family:var(--font-body);">
           <button type="button" class="btn btn--outline" id="add-label-btn">+ Tambah</button>
         </div>
       </div>
-
       <div id="form-galeri"></div>
       <div id="table-galeri"></div>
     </section>
 
-    <!-- ===== PEGAWAI ===== -->
+    <!-- PEGAWAI -->
     <section id="panel-pegawai" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Pegawai</h2><p>Kelola data guru dan staf sekolah.</p></div>
-        <button class="btn btn--outline" data-add="pegawai">+ Tambah Pegawai</button>
+        <div><h2>Pegawai</h2><p>Unggah massal via Excel (.xlsx) atau tambah manual. Foto default mengikuti jenis kelamin.</p></div>
+        <div class="head-actions">
+          <button class="btn btn--outline" type="button" data-template="pegawai">Template Excel</button>
+          <label class="btn btn--outline" style="cursor:pointer;">Impor Excel<input type="file" accept=".xlsx,.xls,.csv" data-import="pegawai" style="display:none;"></label>
+          <button class="btn btn--primary" data-add="pegawai">+ Tambah Pegawai</button>
+        </div>
       </div>
+      <div id="import-pegawai"></div>
       <div id="form-pegawai"></div>
       <div id="table-pegawai"></div>
     </section>
 
-    <!-- ===== ALUMNI ===== -->
+    <!-- ALUMNI -->
     <section id="panel-alumni" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Alumni</h2><p>Kelola data alumni sekolah.</p></div>
-        <button class="btn btn--outline" data-add="alumni">+ Tambah Alumni</button>
+        <div><h2>Alumni</h2><p>Unggah massal via Excel (.xlsx) beserta testimoni dan jenis kelamin.</p></div>
+        <div class="head-actions">
+          <button class="btn btn--outline" type="button" data-template="alumni">Template Excel</button>
+          <label class="btn btn--outline" style="cursor:pointer;">Impor Excel<input type="file" accept=".xlsx,.xls,.csv" data-import="alumni" style="display:none;"></label>
+          <button class="btn btn--primary" data-add="alumni">+ Tambah Alumni</button>
+        </div>
       </div>
+      <div id="import-alumni"></div>
       <div id="form-alumni"></div>
       <div id="table-alumni"></div>
     </section>
 
-    <!-- ===== AKUN PENGGUNA ===== -->
+    <!-- KALENDER -->
+    <section id="panel-kalender" class="admin-panel">
+      <div class="admin-panel-head">
+        <div><h2>Kalender Sekolah</h2><p>Kelola agenda kegiatan yang tampil pada bagian Kontak.</p></div>
+        <button class="btn btn--outline" data-add="kalender">+ Tambah Agenda</button>
+      </div>
+      <div id="form-kalender"></div>
+      <div id="table-kalender"></div>
+    </section>
+
+    <!-- PENGGUNA -->
     <section id="panel-pengguna" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Akun Pengguna</h2><p>Kelola siapa saja yang bisa login ke admin dan apa yang boleh mereka kelola.</p></div>
+        <div><h2>Akun Pengguna</h2><p>Kelola Admin, Editor, dan Petugas Galeri.</p></div>
         <button class="btn btn--outline" id="add-user-btn">+ Tambah Pengguna</button>
       </div>
       <div id="form-user"></div>
       <div id="table-user"></div>
     </section>
 
-    <!-- ===== AKUN SAYA ===== -->
+    <!-- AKUN SAYA -->
     <section id="panel-akun" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Akun Saya</h2><p>Ganti password login admin.</p></div>
+        <div><h2>Akun Saya</h2><p>Ganti password login Anda (menu ini selalu aktif).</p></div>
       </div>
       <div id="akun-alert"></div>
       <form id="password-form" class="form-panel" style="max-width:420px;">
@@ -206,11 +217,27 @@
         <button type="submit" class="btn btn--primary">Ganti Password</button>
       </form>
     </section>
-
   </main>
 </div>
 
+<!-- MODAL PREVIEW FOTO -->
+<div id="admin-preview-modal" class="modal" aria-hidden="true">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__panel">
+    <button class="modal__close" data-modal-close aria-label="Tutup">&times;</button>
+    <div class="person-modal__head">
+      <img id="admin-preview-img" class="person-modal__photo" alt="">
+      <div>
+        <h3 id="admin-preview-title"></h3>
+        <p id="admin-preview-meta" style="color:var(--ink-soft);font-size:0.9rem;margin-top:4px;"></p>
+      </div>
+    </div>
+    <div id="admin-preview-quote" class="person-modal__quote" style="display:none;"></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/admin.js"></script>
 </body>
