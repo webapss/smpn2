@@ -28,26 +28,95 @@
 </div>
 
 <div id="admin-shell" class="admin-shell" style="display:none;">
-  <aside class="admin-sidebar">
-    <h1>Admin Panel</h1>
-    <p class="sub" data-nama-sekolah>SMP Negeri 2 Krui</p>
-    <div class="role-label" id="role-badge"></div>
-    <ul class="admin-nav">
-      <li><button data-panel="panel-profil" class="is-active" data-admin-only>Profil &amp; Kontak</button></li>
-      <li><button data-panel="panel-menu" data-admin-only>Pengaturan Menu</button></li>
-      <li><button data-panel="panel-video" data-admin-only>Video Beranda</button></li>
-      <li><button data-panel="panel-pengumuman">Pengumuman</button></li>
-      <li><button data-panel="panel-berita" data-admin-only>Berita</button></li>
-      <li><button data-panel="panel-galeri">Galeri &amp; Label</button></li>
-      <li><button data-panel="panel-pegawai" data-admin-only>Pegawai</button></li>
-      <li><button data-panel="panel-alumni" data-admin-only>Alumni</button></li>
-      <li><button data-panel="panel-kalender" data-admin-only>Kalender</button></li>
-      <li><button data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button></li>
-      <li><button data-panel="panel-akun">Akun Saya</button></li>
-    </ul>
-    <button id="logout-btn" class="logout-btn">Keluar</button>
-    <a href="index.html" class="home-link">← Buka Web Utama</a>
-  </aside>
+  <header class="admin-topbar">
+    <div class="admin-topbar__inner">
+      <a href="#top" class="admin-brand" data-panel="panel-pengumuman">
+        <span class="nav__brand-mark">S2</span>
+        <span data-nama-sekolah>SMP Negeri 2 Krui</span>
+        <span class="admin-brand__tag">· Admin</span>
+      </a>
+
+      <nav class="admin-nav-groups" id="admin-nav-groups" aria-label="Navigasi Admin">
+        <div class="nav-dropdown" data-admin-only>
+          <button type="button" class="nav-dropdown__trigger" aria-expanded="false">Beranda <span class="caret">▾</span></button>
+          <div class="nav-dropdown__menu">
+            <button type="button" data-panel="panel-profil" class="is-active" data-admin-only>Profil &amp; Kontak</button>
+            <button type="button" data-panel="panel-menu" data-admin-only>Pengaturan Menu</button>
+            <button type="button" data-panel="panel-video" data-admin-only>Video Beranda</button>
+          </div>
+        </div>
+
+        <div class="nav-dropdown" data-admin-only>
+          <button type="button" class="nav-dropdown__trigger" aria-expanded="false">Konten <span class="caret">▾</span></button>
+          <div class="nav-dropdown__menu">
+            <button type="button" data-panel="panel-pengumuman">Pengumuman</button>
+            <button type="button" data-panel="panel-berita" data-admin-only>Berita</button>
+            <button type="button" data-panel="panel-galeri">Galeri &amp; Label</button>
+            <button type="button" data-panel="panel-kalender" data-admin-only>Kalender</button>
+          </div>
+        </div>
+
+        <div class="nav-dropdown" data-admin-only>
+          <button type="button" class="nav-dropdown__trigger" aria-expanded="false">Civitas <span class="caret">▾</span></button>
+          <div class="nav-dropdown__menu">
+            <button type="button" data-panel="panel-pegawai" data-admin-only>Pegawai</button>
+            <button type="button" data-panel="panel-alumni" data-admin-only>Alumni</button>
+          </div>
+        </div>
+
+        <div class="nav-dropdown" data-admin-only>
+          <button type="button" class="nav-dropdown__trigger" aria-expanded="false">Akun <span class="caret">▾</span></button>
+          <div class="nav-dropdown__menu">
+            <button type="button" data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button>
+            <button type="button" data-panel="panel-akun">Akun Saya</button>
+          </div>
+        </div>
+
+        <button type="button" class="admin-flat-link" data-panel="panel-pengumuman" data-non-admin-only style="display:none;">Pengumuman</button>
+        <button type="button" class="admin-flat-link" data-panel="panel-galeri" data-non-admin-only style="display:none;">Galeri &amp; Label</button>
+        <button type="button" class="admin-flat-link" data-panel="panel-akun" data-non-admin-only style="display:none;">Akun Saya</button>
+      </nav>
+
+      <div class="admin-topbar__right">
+        <span class="admin-role-pill" id="role-badge"></span>
+        <button id="logout-btn" class="admin-btn-outline" type="button">Keluar</button>
+        <a href="index.html" class="admin-btn-solid">← Web Utama</a>
+        <button type="button" class="admin-mobile-toggle" id="admin-mobile-toggle" aria-label="Buka menu admin">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-mobile-drawer" id="admin-mobile-drawer">
+      <div class="admin-mobile-group" data-admin-only>
+        <div class="admin-mobile-label">Beranda</div>
+        <button type="button" data-panel="panel-profil" data-admin-only>Profil &amp; Kontak</button>
+        <button type="button" data-panel="panel-menu" data-admin-only>Pengaturan Menu</button>
+        <button type="button" data-panel="panel-video" data-admin-only>Video Beranda</button>
+      </div>
+      <div class="admin-mobile-group">
+        <div class="admin-mobile-label">Konten</div>
+        <button type="button" data-panel="panel-pengumuman">Pengumuman</button>
+        <button type="button" data-panel="panel-berita" data-admin-only>Berita</button>
+        <button type="button" data-panel="panel-galeri">Galeri &amp; Label</button>
+        <button type="button" data-panel="panel-kalender" data-admin-only>Kalender</button>
+      </div>
+      <div class="admin-mobile-group" data-admin-only>
+        <div class="admin-mobile-label">Civitas</div>
+        <button type="button" data-panel="panel-pegawai" data-admin-only>Pegawai</button>
+        <button type="button" data-panel="panel-alumni" data-admin-only>Alumni</button>
+      </div>
+      <div class="admin-mobile-group">
+        <div class="admin-mobile-label">Akun</div>
+        <button type="button" data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button>
+        <button type="button" data-panel="panel-akun">Akun Saya</button>
+      </div>
+      <div class="admin-mobile-actions">
+        <button type="button" class="admin-btn-outline" id="logout-btn-mobile">Keluar</button>
+        <a href="index.html" class="admin-btn-solid">← Web Utama</a>
+      </div>
+    </div>
+  </header>
 
   <main class="admin-main">
     <!-- PROFIL & KONTAK -->
@@ -91,6 +160,8 @@
             <div class="field"><label>Link Presensi Guru</label><input name="LinkPresensiGuru" type="text"></div>
             <div class="field"><label>Link e-Rapor</label><input name="LinkERapor" type="text"></div>
             <div class="field"><label>Link Browser Ujian</label><input name="LinkUjian" type="text"></div>
+            <div class="field"><label>Link e-Learning</label><input name="LinkELearning" type="text" placeholder="https://elearning.smpn2krui.sch.id"></div>
+            <div class="field"><label>Link SPMB (Seleksi Penerimaan Murid Baru)</label><input name="LinkSPMB" type="text" placeholder="https://spmb.smpn2krui.sch.id"></div>
           </div>
         </div>
         <button type="submit" class="btn btn--primary" id="save-profil-btn">Simpan Perubahan</button>
@@ -167,7 +238,20 @@
       </div>
       <div id="import-pegawai"></div>
       <div id="form-pegawai"></div>
-      <div id="table-pegawai"></div>
+      <div class="civitas-toolbar" id="admin-pegawai-toolbar">
+        <div class="civitas-toolbar__left">
+          <input type="search" id="admin-pegawai-search" class="civitas-input" placeholder="Cari nama, jabatan, atau NIP...">
+          <select id="admin-pegawai-jabatan" class="civitas-select"><option value="Semua">Semua Jabatan</option></select>
+        </div>
+        <div class="civitas-toolbar__right">
+          <span id="admin-pegawai-count" class="civitas-count"></span>
+          <button type="button" id="admin-pegawai-toggle" class="civitas-toggle">Sembunyikan Daftar</button>
+        </div>
+      </div>
+      <div id="table-pegawai-wrap">
+        <div id="table-pegawai"></div>
+        <div id="pagination-pegawai" class="pagination"></div>
+      </div>
     </section>
 
     <!-- ALUMNI -->
@@ -182,13 +266,26 @@
       </div>
       <div id="import-alumni"></div>
       <div id="form-alumni"></div>
-      <div id="table-alumni"></div>
+      <div class="civitas-toolbar" id="admin-alumni-toolbar">
+        <div class="civitas-toolbar__left">
+          <input type="search" id="admin-alumni-search" class="civitas-input" placeholder="Cari nama, angkatan, atau profesi...">
+          <select id="admin-alumni-year" class="civitas-select"><option value="Semua">Semua Angkatan</option></select>
+        </div>
+        <div class="civitas-toolbar__right">
+          <span id="admin-alumni-count" class="civitas-count"></span>
+          <button type="button" id="admin-alumni-toggle" class="civitas-toggle">Sembunyikan Daftar</button>
+        </div>
+      </div>
+      <div id="table-alumni-wrap">
+        <div id="table-alumni"></div>
+        <div id="pagination-alumni" class="pagination"></div>
+      </div>
     </section>
 
     <!-- KALENDER -->
     <section id="panel-kalender" class="admin-panel">
       <div class="admin-panel-head">
-        <div><h2>Kalender Sekolah</h2><p>Kelola agenda kegiatan yang tampil pada bagian Kontak.</p></div>
+        <div><h2>Kalender Sekolah</h2><p>Kelola agenda kegiatan yang tampil pada bagian Kontak dengan editor teks lengkap.</p></div>
         <button class="btn btn--outline" data-add="kalender">+ Tambah Agenda</button>
       </div>
       <div id="form-kalender"></div>
@@ -218,6 +315,27 @@
       </form>
     </section>
   </main>
+</div>
+
+<!-- MODAL EDITOR KONTEN (Sticky Header & Sticky Simpan/Batal Footer) -->
+<div id="editor-modal" class="editor-modal" aria-hidden="true">
+  <div class="editor-modal__backdrop" data-editor-close></div>
+  <div class="editor-modal__dialog" role="dialog" aria-modal="true">
+    <div class="editor-modal__header">
+      <h3 id="editor-modal-title">Edit Konten</h3>
+      <button type="button" class="editor-modal__close" data-editor-close aria-label="Tutup">&times;</button>
+    </div>
+    <form id="editor-modal-form" class="editor-modal__form">
+      <div class="editor-modal__body">
+        <div id="editor-modal-alert"></div>
+        <div id="editor-modal-fields" class="form-grid"></div>
+      </div>
+      <div class="editor-modal__footer">
+        <button type="button" class="btn btn--outline" data-editor-close>Batal</button>
+        <button type="submit" class="btn btn--primary" id="editor-modal-submit">Simpan</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- MODAL PREVIEW FOTO -->

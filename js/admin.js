@@ -1,6 +1,10 @@
 /* =========================================================
-   SMP NEGERI 2 KRUI — admin.js v2
+   SMP NEGERI 2 KRUI — admin.js v2.1
    Dilengkapi:
+   - Navigasi top bar dropdown selaras tampilan web utama
+   - Modal editor sticky header & sticky Simpan/Batal footer
+   - Toolbar rich text lengkap ala MS Word (Quill Snow)
+   - Filter Jabatan/Angkatan, Minimize/Maximize, & Pagination (6 Pegawai / 10 Alumni)
    - Pengaturan visibilitas menu web utama (kecuali Akun Saya)
    - Menu Pengumuman untuk Admin & semua Editor
    - Video YouTube beranda & Kalender sekolah
@@ -11,16 +15,36 @@
 const DEFAULT_MALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default laki-laki\">\n  <rect width=\"160\" height=\"160\" fill=\"#E6EFEA\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#163B3B\"/>\n  <path d=\"M58 106 L80 128 L102 106 L96 100 L64 100 Z\" fill=\"#FBFAF6\"/>\n  <path d=\"M77 112 L83 112 L84 134 L80 140 L76 134 Z\" fill=\"#C68A2E\"/>\n  <rect x=\"69\" y=\"88\" width=\"22\" height=\"18\" rx=\"8\" fill=\"#D9A886\"/>\n  <ellipse cx=\"80\" cy=\"64\" rx=\"26\" ry=\"30\" fill=\"#E2B493\"/>\n  <path d=\"M54 62 C53 38 66 28 82 28 C98 28 108 39 106 60 C103 48 94 42 82 43 C69 44 59 50 54 62 Z\" fill=\"#1C2826\"/>\n  <ellipse cx=\"70\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <ellipse cx=\"90\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <path d=\"M72 78 Q80 83 88 78\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <ellipse cx=\"53\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n  <ellipse cx=\"107\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n</svg>");
 const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default perempuan\">\n  <rect width=\"160\" height=\"160\" fill=\"#F2ECE0\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#1F4D4B\"/>\n  <path d=\"M40 72 C40 34 57 22 80 22 C103 22 120 34 120 72 C120 100 112 122 104 134 C94 124 86 118 80 118 C74 118 66 124 56 134 C48 122 40 100 40 72 Z\" fill=\"#C68A2E\"/>\n  <path d=\"M48 76 C48 44 61 32 80 32 C99 32 112 44 112 76 C112 96 104 112 96 118 L64 118 C56 112 48 96 48 76 Z\" fill=\"#163B3B\"/>\n  <ellipse cx=\"80\" cy=\"66\" rx=\"23\" ry=\"27\" fill=\"#E6B999\"/>\n  <ellipse cx=\"71\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <ellipse cx=\"89\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <path d=\"M73 79 Q80 84 87 79\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M56 104 Q80 120 104 104 L98 118 Q80 128 62 118 Z\" fill=\"#D9A648\" opacity=\"0.35\"/>\n</svg>");
 
+const PEGAWAI_PAGE_SIZE = 6;
+const ALUMNI_PAGE_SIZE = 10;
+
+const WORD_TOOLBAR = [
+  [{ header: [1, 2, 3, false] }, { font: [] }, { size: ["small", false, "large", "huge"] }],
+  ["bold", "italic", "underline", "strike"],
+  [{ color: [] }, { background: [] }],
+  [{ script: "sub" }, { script: "super" }],
+  [{ align: [] }],
+  [{ list: "ordered" }, { list: "bullet" }, { indent: "-1" }, { indent: "+1" }],
+  ["blockquote", "link"],
+  ["clean"]
+];
+
 let TOKEN = localStorage.getItem("admin_token") || "";
 let CURRENT_ROLE = localStorage.getItem("admin_role") || "Admin";
 let CURRENT_USERNAME = localStorage.getItem("admin_username") || "";
 let GALERI_LABELS = [];
 let MENU_SETTINGS = {};
 const richEditors = {};
+const RESOURCE_CACHE = {};
+
+const ADMIN_PEGAWAI_STATE = { search: "", jabatan: "Semua", page: 1, minimized: false };
+const ADMIN_ALUMNI_STATE = { search: "", year: "Semua", page: 1, minimized: false };
+const MODAL_RESOURCES = ["pengumuman", "berita", "kalender"];
+let ACTIVE_MODAL_CTX = null;
 
 const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
 const RICHTEXT_PROFIL_KEYS = ["Sejarah", "Visi", "Misi"];
-const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "GoogleCalendarEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian"];
+const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "GoogleCalendarEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian", "LinkELearning", "LinkSPMB"];
 const MENU_ITEMS = [
   { key: "video", label: "Video Beranda", desc: "Pemutar dan playlist YouTube di halaman beranda." },
   { key: "profil", label: "Profil Sekolah", desc: "Sejarah, visi, misi, dan kepala sekolah." },
@@ -111,7 +135,7 @@ const RESOURCES = {
       { key: "TanggalSelesai", label: "Tanggal Selesai", type: "date" },
       { key: "Waktu", label: "Waktu", type: "text" },
       { key: "Lokasi", label: "Lokasi", type: "text" },
-      { key: "Keterangan", label: "Keterangan", type: "textarea", full: true }
+      { key: "Keterangan", label: "Keterangan Agenda", type: "richtext", full: true }
     ],
     tableColumns: ["TanggalMulai", "Judul", "Waktu", "Lokasi"]
   }
@@ -124,12 +148,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (TOKEN) showDashboard();
   initLoginForm();
-  initSidebar();
+  initTopNav();
   initLogout();
   initProfilForm();
   initMenuSaveButton();
   initPasswordForm();
   initAddButtons();
+  initEditorModal();
+  initAdminCivitasControls();
   initLogoUpload();
   initLabelForm();
   initAddUserButton();
@@ -183,27 +209,29 @@ function initLoginForm() {
   });
 }
 
+function doLogout() {
+  apiPost({ action: "logout" }).catch(() => {});
+  ["admin_token", "admin_role", "admin_username"].forEach((k) => localStorage.removeItem(k));
+  TOKEN = "";
+  location.reload();
+}
+
 function initLogout() {
-  document.getElementById("logout-btn").addEventListener("click", async () => {
-    await apiPost({ action: "logout" }).catch(() => {});
-    ["admin_token", "admin_role", "admin_username"].forEach((k) => localStorage.removeItem(k));
-    TOKEN = "";
-    location.reload();
-  });
+  const b1 = document.getElementById("logout-btn");
+  if (b1) b1.addEventListener("click", doLogout);
+  const b2 = document.getElementById("logout-btn-mobile");
+  if (b2) b2.addEventListener("click", doLogout);
 }
 
 function showDashboard() {
   document.getElementById("login-screen").style.display = "none";
-  document.getElementById("admin-shell").style.display = "grid";
+  document.getElementById("admin-shell").style.display = "block";
   const isAdmin = CURRENT_ROLE === "Admin";
-  document.getElementById("role-badge").textContent = CURRENT_ROLE === "Admin" ? "Peran: Admin" : CURRENT_ROLE === "Editor" ? "Peran: Editor" : "Peran: Petugas Galeri";
+  document.getElementById("role-badge").textContent = CURRENT_ROLE === "Admin" ? "Admin" : CURRENT_ROLE === "Editor" ? "Editor" : "Petugas Galeri";
   document.querySelectorAll("[data-admin-only]").forEach((el) => { el.style.display = isAdmin ? "" : "none"; });
+  document.querySelectorAll("[data-non-admin-only]").forEach((el) => { el.style.display = isAdmin ? "none" : ""; });
 
-  if (!isAdmin) {
-    document.querySelectorAll(".admin-nav button, .admin-panel").forEach((el) => el.classList.remove("is-active"));
-    document.querySelector('[data-panel="panel-pengumuman"]').classList.add("is-active");
-    document.getElementById("panel-pengumuman").classList.add("is-active");
-  }
+  activatePanel(isAdmin ? "panel-profil" : "panel-pengumuman");
 
   loadGaleriLabels();
   loadResource("pengumuman");
@@ -220,13 +248,72 @@ function showDashboard() {
   }
 }
 
-function initSidebar() {
-  document.querySelectorAll(".admin-nav button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".admin-nav button, .admin-panel").forEach((el) => el.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      document.getElementById(btn.dataset.panel).classList.add("is-active");
+function activatePanel(panelId) {
+  document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("is-active"));
+  const target = document.getElementById(panelId);
+  if (target) target.classList.add("is-active");
+
+  document.querySelectorAll("[data-panel]").forEach((b) => {
+    if (!b.classList.contains("admin-brand")) b.classList.toggle("is-active", b.dataset.panel === panelId);
+  });
+  document.querySelectorAll(".nav-dropdown").forEach((dd) => {
+    dd.classList.remove("is-open");
+    const hasActive = !!dd.querySelector('.nav-dropdown__menu button.is-active');
+    const trig = dd.querySelector(".nav-dropdown__trigger");
+    if (trig) {
+      trig.classList.toggle("has-active", hasActive);
+      trig.setAttribute("aria-expanded", "false");
+    }
+  });
+  const drawer = document.getElementById("admin-mobile-drawer");
+  if (drawer) drawer.classList.remove("is-open");
+}
+
+function initTopNav() {
+  document.querySelectorAll(".nav-dropdown__trigger").forEach((trig) => {
+    trig.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const dd = trig.closest(".nav-dropdown");
+      const willOpen = !dd.classList.contains("is-open");
+      document.querySelectorAll(".nav-dropdown").forEach((other) => {
+        other.classList.remove("is-open");
+        const ot = other.querySelector(".nav-dropdown__trigger");
+        if (ot) ot.setAttribute("aria-expanded", "false");
+      });
+      if (willOpen) {
+        dd.classList.add("is-open");
+        trig.setAttribute("aria-expanded", "true");
+      }
     });
+  });
+
+  document.querySelectorAll("[data-panel]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      if (btn.tagName === "A") e.preventDefault();
+      activatePanel(btn.dataset.panel);
+    });
+  });
+
+  const mobileToggle = document.getElementById("admin-mobile-toggle");
+  const mobileDrawer = document.getElementById("admin-mobile-drawer");
+  if (mobileToggle && mobileDrawer) {
+    mobileToggle.addEventListener("click", () => mobileDrawer.classList.toggle("is-open"));
+  }
+
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".nav-dropdown").forEach((dd) => {
+      dd.classList.remove("is-open");
+      const t = dd.querySelector(".nav-dropdown__trigger");
+      if (t) t.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".nav-dropdown").forEach((dd) => dd.classList.remove("is-open"));
+      if (mobileDrawer) mobileDrawer.classList.remove("is-open");
+      closeEditorModal();
+    }
   });
 }
 
@@ -235,7 +322,7 @@ function initProfilRichEditors() {
     if (richEditors[key] || typeof Quill === "undefined") return;
     richEditors[key] = new Quill(document.getElementById("editor-" + key), {
       theme: "snow",
-      modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["clean"]] }
+      modules: { toolbar: WORD_TOOLBAR }
     });
     richEditors[key].on("text-change", () => {
       document.querySelector('#profil-form [name="' + key + '"]').value = richEditors[key].root.innerHTML;
@@ -354,6 +441,23 @@ function initPasswordForm() {
       : alertBox("err", data.message || "Gagal mengganti password.");
     if (data.success) form.reset();
   });
+}
+
+/* ADMIN CIVITAS FILTER / COLLAPSE / PAGINATION */
+function initAdminCivitasControls() {
+  const ps = document.getElementById("admin-pegawai-search");
+  if (ps) ps.addEventListener("input", () => { ADMIN_PEGAWAI_STATE.search = ps.value; ADMIN_PEGAWAI_STATE.page = 1; drawAdminPersonTable("pegawai"); });
+  const pj = document.getElementById("admin-pegawai-jabatan");
+  if (pj) pj.addEventListener("change", () => { ADMIN_PEGAWAI_STATE.jabatan = pj.value; ADMIN_PEGAWAI_STATE.page = 1; drawAdminPersonTable("pegawai"); });
+  const pt = document.getElementById("admin-pegawai-toggle");
+  if (pt) pt.addEventListener("click", () => { ADMIN_PEGAWAI_STATE.minimized = !ADMIN_PEGAWAI_STATE.minimized; drawAdminPersonTable("pegawai"); });
+
+  const as = document.getElementById("admin-alumni-search");
+  if (as) as.addEventListener("input", () => { ADMIN_ALUMNI_STATE.search = as.value; ADMIN_ALUMNI_STATE.page = 1; drawAdminPersonTable("alumni"); });
+  const ay = document.getElementById("admin-alumni-year");
+  if (ay) ay.addEventListener("change", () => { ADMIN_ALUMNI_STATE.year = ay.value; ADMIN_ALUMNI_STATE.page = 1; drawAdminPersonTable("alumni"); });
+  const at = document.getElementById("admin-alumni-toggle");
+  if (at) at.addEventListener("click", () => { ADMIN_ALUMNI_STATE.minimized = !ADMIN_ALUMNI_STATE.minimized; drawAdminPersonTable("alumni"); });
 }
 
 /* EXCEL IMPORT & TEMPLATE */
@@ -497,6 +601,40 @@ function initAddUserButton() {
   });
 }
 
+/* STICKY-FOOTER EDITOR MODAL */
+function initEditorModal() {
+  const modal = document.getElementById("editor-modal");
+  if (!modal) return;
+  modal.querySelectorAll("[data-editor-close]").forEach((el) => el.addEventListener("click", closeEditorModal));
+  document.getElementById("editor-modal-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!ACTIVE_MODAL_CTX) return;
+    const { key, item } = ACTIVE_MODAL_CTX;
+    const res = RESOURCES[key];
+    const form = e.target;
+    const btn = document.getElementById("editor-modal-submit");
+    btn.disabled = true;
+    const rowData = {};
+    res.columns.forEach((col) => rowData[col.key] = form.querySelector('[name="' + col.key + '"]').value);
+    if (item) rowData[res.idField] = item[res.idField];
+    const data = await apiPost({ action: "saveRow", sheet: res.sheet, idField: res.idField, row: rowData });
+    btn.disabled = false;
+    if (data.success) {
+      closeEditorModal();
+      loadResource(key);
+    } else {
+      document.getElementById("editor-modal-alert").innerHTML = alertBox("err", data.message || "Gagal menyimpan.");
+    }
+  });
+}
+
+function closeEditorModal() {
+  const modal = document.getElementById("editor-modal");
+  if (modal) modal.classList.remove("is-open");
+  document.body.style.overflow = "";
+  ACTIVE_MODAL_CTX = null;
+}
+
 /* GENERIC CRUD */
 function initAddButtons() {
   document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", () => openForm(btn.dataset.add, null)));
@@ -504,8 +642,94 @@ function initAddButtons() {
 async function loadResource(key) {
   const res = RESOURCES[key];
   const items = await apiGet(res.listAction, { token: TOKEN });
-  renderTable(key, Array.isArray(items) ? items : []);
+  RESOURCE_CACHE[key] = Array.isArray(items) ? items : [];
+  if (key === "pegawai" || key === "alumni") {
+    populateAdminPersonFilter(key);
+    drawAdminPersonTable(key);
+  } else {
+    renderTable(key, RESOURCE_CACHE[key]);
+  }
 }
+
+function populateAdminPersonFilter(key) {
+  const items = RESOURCE_CACHE[key] || [];
+  if (key === "pegawai") {
+    const sel = document.getElementById("admin-pegawai-jabatan");
+    if (!sel) return;
+    const jabs = Array.from(new Set(items.map((p) => String(p.Jabatan || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "id"));
+    sel.innerHTML = '<option value="Semua">Semua Jabatan</option>' + jabs.map((j) => `<option value="${escapeAttr(j)}">${escapeHTML(j)}</option>`).join("");
+    sel.value = jabs.includes(ADMIN_PEGAWAI_STATE.jabatan) ? ADMIN_PEGAWAI_STATE.jabatan : "Semua";
+    ADMIN_PEGAWAI_STATE.jabatan = sel.value;
+  } else {
+    const sel = document.getElementById("admin-alumni-year");
+    if (!sel) return;
+    const years = Array.from(new Set(items.map((a) => String(a.TahunLulus || "").trim()).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
+    sel.innerHTML = '<option value="Semua">Semua Angkatan</option>' + years.map((y) => `<option value="${escapeAttr(y)}">Angkatan ${escapeHTML(y)}</option>`).join("");
+    sel.value = years.includes(ADMIN_ALUMNI_STATE.year) ? ADMIN_ALUMNI_STATE.year : "Semua";
+    ADMIN_ALUMNI_STATE.year = sel.value;
+  }
+}
+
+function drawAdminPersonTable(key) {
+  const items = RESOURCE_CACHE[key] || [];
+  const state = key === "pegawai" ? ADMIN_PEGAWAI_STATE : ADMIN_ALUMNI_STATE;
+  const pageSize = key === "pegawai" ? PEGAWAI_PAGE_SIZE : ALUMNI_PAGE_SIZE;
+  const countEl = document.getElementById("admin-" + key + "-count");
+  const toggleBtn = document.getElementById("admin-" + key + "-toggle");
+  const tableEl = document.getElementById("table-" + key);
+  const pagEl = document.getElementById("pagination-" + key);
+  if (!tableEl) return;
+
+  const q = state.search.trim().toLowerCase();
+  const filtered = items.filter((item) => {
+    if (key === "pegawai") {
+      if (state.jabatan !== "Semua" && String(item.Jabatan || "").trim() !== state.jabatan) return false;
+      if (!q) return true;
+      return String(item.Nama || "").toLowerCase().includes(q) || String(item.Jabatan || "").toLowerCase().includes(q) || String(item.NIP || "").toLowerCase().includes(q);
+    } else {
+      if (state.year !== "Semua" && String(item.TahunLulus || "").trim() !== state.year) return false;
+      if (!q) return true;
+      return String(item.Nama || "").toLowerCase().includes(q) || String(item.KeteranganSaatIni || "").toLowerCase().includes(q) || String(item.TahunLulus || "").includes(q);
+    }
+  });
+
+  if (countEl) countEl.textContent = filtered.length + " " + key;
+  if (toggleBtn) toggleBtn.textContent = state.minimized ? "Tampilkan Daftar" : "Sembunyikan Daftar";
+
+  if (state.minimized) {
+    tableEl.innerHTML = '<div class="civitas-collapsed">Daftar ' + key + ' sedang diperkecil (' + filtered.length + ' data). Klik <strong>Tampilkan Daftar</strong> untuk membuka kembali.</div>';
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  state.page = Math.min(Math.max(1, state.page), totalPages);
+  const start = (state.page - 1) * pageSize;
+  const paged = filtered.slice(start, start + pageSize);
+
+  renderTable(key, paged);
+
+  if (pagEl) {
+    if (filtered.length <= pageSize) {
+      pagEl.innerHTML = "<span>Menampilkan " + filtered.length + " " + key + ".</span>";
+    } else {
+      const end = Math.min(filtered.length, state.page * pageSize);
+      let btns = '<button type="button" class="pagination__btn" data-apg="' + (state.page - 1) + '"' + (state.page <= 1 ? " disabled" : "") + '>‹ Sebelumnya</button>';
+      for (let p = 1; p <= totalPages; p++) {
+        btns += '<button type="button" class="pagination__btn' + (p === state.page ? " is-active" : "") + '" data-apg="' + p + '">' + p + '</button>';
+      }
+      btns += '<button type="button" class="pagination__btn" data-apg="' + (state.page + 1) + '"' + (state.page >= totalPages ? " disabled" : "") + '>Berikutnya ›</button>';
+      pagEl.innerHTML = '<span>Menampilkan <strong>' + (start + 1) + '–' + end + '</strong> dari <strong>' + filtered.length + '</strong> ' + key + ' (maks. ' + pageSize + '/halaman)</span><div class="pagination__btns">' + btns + '</div>';
+      pagEl.querySelectorAll("[data-apg]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const target = Number(b.dataset.apg);
+          if (!b.disabled && target >= 1 && target <= totalPages) { state.page = target; drawAdminPersonTable(key); }
+        });
+      });
+    }
+  }
+}
+
 function renderTable(key, items) {
   const res = RESOURCES[key];
   const el = document.getElementById("table-" + key);
@@ -546,6 +770,21 @@ function renderTable(key, items) {
 
 function openForm(key, item) {
   const res = RESOURCES[key];
+  if (MODAL_RESOURCES.includes(key)) {
+    ACTIVE_MODAL_CTX = { key, item };
+    document.getElementById("editor-modal-title").textContent = (item ? "Edit " : "Tambah ") + res.title;
+    document.getElementById("editor-modal-submit").textContent = "Simpan " + res.title;
+    document.getElementById("editor-modal-alert").innerHTML = "";
+    const fieldsBox = document.getElementById("editor-modal-fields");
+    fieldsBox.innerHTML = res.columns.map((col) => fieldHTML(col, item, key)).join("");
+    const form = document.getElementById("editor-modal-form");
+    res.columns.filter((c) => c.type === "image").forEach((col) => wireImageField(form, col, key));
+    res.columns.filter((c) => c.type === "richtext").forEach((col) => wireRichText(form, col, item ? item[col.key] : ""));
+    document.getElementById("editor-modal").classList.add("is-open");
+    document.body.style.overflow = "hidden";
+    return;
+  }
+
   const box = document.getElementById("form-" + key);
   box.innerHTML = `<div class="form-panel"><h3>${item ? "Edit" : "Tambah"} ${res.title}</h3><div class="crud-alert"></div>
     <form><div class="form-grid">${res.columns.map((col) => fieldHTML(col, item, key)).join("")}</div>
@@ -605,7 +844,7 @@ function wireRichText(form, col, initialHtml) {
   const container = form.querySelector('[data-richtext="' + col.key + '"]');
   const hidden = form.querySelector('[name="' + col.key + '"]');
   if (!container || typeof Quill === "undefined") return;
-  const quill = new Quill(container, { theme: "snow", modules: { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["link"], ["clean"]] } });
+  const quill = new Quill(container, { theme: "snow", modules: { toolbar: WORD_TOOLBAR } });
   quill.root.innerHTML = initialHtml || "";
   hidden.value = quill.root.innerHTML;
   quill.on("text-change", () => hidden.value = quill.root.innerHTML);

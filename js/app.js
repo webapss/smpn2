@@ -1,9 +1,13 @@
 /* =========================================================
-   SMP NEGERI 2 KRUI — app.js v2
+   SMP NEGERI 2 KRUI — app.js v2.1
 ========================================================= */
 
 const DEFAULT_MALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default laki-laki\">\n  <rect width=\"160\" height=\"160\" fill=\"#E6EFEA\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#163B3B\"/>\n  <path d=\"M58 106 L80 128 L102 106 L96 100 L64 100 Z\" fill=\"#FBFAF6\"/>\n  <path d=\"M77 112 L83 112 L84 134 L80 140 L76 134 Z\" fill=\"#C68A2E\"/>\n  <rect x=\"69\" y=\"88\" width=\"22\" height=\"18\" rx=\"8\" fill=\"#D9A886\"/>\n  <ellipse cx=\"80\" cy=\"64\" rx=\"26\" ry=\"30\" fill=\"#E2B493\"/>\n  <path d=\"M54 62 C53 38 66 28 82 28 C98 28 108 39 106 60 C103 48 94 42 82 43 C69 44 59 50 54 62 Z\" fill=\"#1C2826\"/>\n  <ellipse cx=\"70\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <ellipse cx=\"90\" cy=\"65\" rx=\"2.6\" ry=\"2.8\" fill=\"#1C2826\"/>\n  <path d=\"M72 78 Q80 83 88 78\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <ellipse cx=\"53\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n  <ellipse cx=\"107\" cy=\"66\" rx=\"4\" ry=\"6\" fill=\"#D9A886\"/>\n</svg>");
 const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Foto default perempuan\">\n  <rect width=\"160\" height=\"160\" fill=\"#F2ECE0\"/>\n  <circle cx=\"80\" cy=\"158\" r=\"58\" fill=\"#1F4D4B\"/>\n  <path d=\"M40 72 C40 34 57 22 80 22 C103 22 120 34 120 72 C120 100 112 122 104 134 C94 124 86 118 80 118 C74 118 66 124 56 134 C48 122 40 100 40 72 Z\" fill=\"#C68A2E\"/>\n  <path d=\"M48 76 C48 44 61 32 80 32 C99 32 112 44 112 76 C112 96 104 112 96 118 L64 118 C56 112 48 96 48 76 Z\" fill=\"#163B3B\"/>\n  <ellipse cx=\"80\" cy=\"66\" rx=\"23\" ry=\"27\" fill=\"#E6B999\"/>\n  <ellipse cx=\"71\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <ellipse cx=\"89\" cy=\"66\" rx=\"2.4\" ry=\"2.6\" fill=\"#1C2826\"/>\n  <path d=\"M73 79 Q80 84 87 79\" fill=\"none\" stroke=\"#9B6848\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M56 104 Q80 120 104 104 L98 118 Q80 128 62 118 Z\" fill=\"#D9A648\" opacity=\"0.35\"/>\n</svg>");
+
+const PEGAWAI_PAGE_SIZE = 6;
+const ALUMNI_PAGE_SIZE = 10;
+const BERITA_PAGE_SIZE = 5;
 
 let PENGUMUMAN_CACHE = [];
 let BERITA_CACHE = [];
@@ -13,11 +17,16 @@ let PEGAWAI_CACHE = [];
 let ALUMNI_CACHE = [];
 let ACTIVE_GALERI_FILTER = "Semua";
 let ACTIVE_VIDEO_INDEX = 0;
+let BERITA_PAGE = 1;
+
+let PEGAWAI_STATE = { jabatan: "Semua", page: 1, minimized: false };
+let ALUMNI_STATE = { year: "Semua", page: 1, minimized: false };
 
 document.addEventListener("DOMContentLoaded", () => {
   initNav();
   initTabs();
   initCalendarTabs();
+  initCivitasControls();
   initPPDBForm();
   ["article-modal", "galeri-modal", "person-modal"].forEach(initModal);
   document.addEventListener("keydown", (e) => {
@@ -177,23 +186,42 @@ function renderPengumuman(list) {
 }
 
 function renderBerita(list) {
+  BERITA_CACHE = Array.isArray(list) ? list : [];
+  BERITA_PAGE = 1;
+  drawBerita();
+}
+
+function drawBerita() {
   const el = document.getElementById("berita-list");
+  const pagEl = document.getElementById("berita-pagination");
   if (!el) return;
-  BERITA_CACHE = list;
-  if (!list.length) { el.innerHTML = emptyState("Belum ada berita yang dipublikasikan."); return; }
-  el.innerHTML = list.slice(0, 6).map((b) => `
-    <article class="card">
+  if (!BERITA_CACHE.length) {
+    el.innerHTML = emptyState("Belum ada berita yang dipublikasikan.");
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+  const totalPages = Math.max(1, Math.ceil(BERITA_CACHE.length / BERITA_PAGE_SIZE));
+  BERITA_PAGE = Math.min(Math.max(1, BERITA_PAGE), totalPages);
+  const start = (BERITA_PAGE - 1) * BERITA_PAGE_SIZE;
+  const paged = BERITA_CACHE.slice(start, start + BERITA_PAGE_SIZE);
+
+  el.innerHTML = paged.map((b) => `
+    <article class="card card--news">
       ${b.Gambar ? `<div class="card__media"><img src="${escapeAttr(b.Gambar)}" alt="${escapeAttr(b.Judul || "")}" loading="lazy"></div>` : ""}
       <div class="card__body">
         <span class="card__date">${escapeHTML(b.Tanggal || "")}</span>
         <h3 class="card__title">${escapeHTML(b.Judul || "")}</h3>
-        <p class="card__excerpt">${escapeHTML(truncate(stripHTML(b.Isi || ""), 110))}</p>
-        <button type="button" class="card__more" data-open-berita="${escapeAttr(String(b.ID))}">Baca selengkapnya →</button>
+        <p class="card__excerpt">${escapeHTML(truncate(stripHTML(b.Isi || ""), 85))}</p>
+        <button type="button" class="card__more" data-open-berita="${escapeAttr(String(b.ID))}">Baca →</button>
       </div>
     </article>
   `).join("");
   el.querySelectorAll("[data-open-berita]").forEach((btn) => {
     btn.addEventListener("click", () => openArticleModal(BERITA_CACHE, btn.dataset.openBerita));
+  });
+  renderPaginationBar(pagEl, BERITA_PAGE, BERITA_CACHE.length, BERITA_PAGE_SIZE, "berita", (next) => {
+    BERITA_PAGE = next;
+    drawBerita();
   });
 }
 
@@ -246,12 +274,64 @@ function renderGaleriFilter(labels) {
   });
 }
 
+function initCivitasControls() {
+  const pSelect = document.getElementById("pegawai-jabatan-filter");
+  if (pSelect) pSelect.addEventListener("change", () => { PEGAWAI_STATE.jabatan = pSelect.value; PEGAWAI_STATE.page = 1; drawPegawai(); });
+  const pToggle = document.getElementById("pegawai-toggle-btn");
+  if (pToggle) pToggle.addEventListener("click", () => { PEGAWAI_STATE.minimized = !PEGAWAI_STATE.minimized; drawPegawai(); });
+
+  const aSelect = document.getElementById("alumni-year-filter");
+  if (aSelect) aSelect.addEventListener("change", () => { ALUMNI_STATE.year = aSelect.value; ALUMNI_STATE.page = 1; drawAlumni(); });
+  const aToggle = document.getElementById("alumni-toggle-btn");
+  if (aToggle) aToggle.addEventListener("click", () => { ALUMNI_STATE.minimized = !ALUMNI_STATE.minimized; drawAlumni(); });
+}
+
 function renderPegawai(list) {
-  const el = document.getElementById("pegawai-list");
-  if (!el) return;
-  PEGAWAI_CACHE = list;
-  if (!list.length) { el.innerHTML = emptyState("Data pegawai belum tersedia."); return; }
-  el.innerHTML = list.map((p) => {
+  PEGAWAI_CACHE = Array.isArray(list) ? list : [];
+  const sel = document.getElementById("pegawai-jabatan-filter");
+  if (sel) {
+    const jabs = Array.from(new Set(PEGAWAI_CACHE.map((p) => String(p.Jabatan || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "id"));
+    sel.innerHTML = '<option value="Semua">Semua Jabatan</option>' + jabs.map((j) => `<option value="${escapeAttr(j)}">${escapeHTML(j)}</option>`).join("");
+    sel.value = jabs.includes(PEGAWAI_STATE.jabatan) ? PEGAWAI_STATE.jabatan : "Semua";
+    PEGAWAI_STATE.jabatan = sel.value;
+  }
+  drawPegawai();
+}
+
+function drawPegawai() {
+  const listEl = document.getElementById("pegawai-list");
+  const pagEl = document.getElementById("pegawai-pagination");
+  const countEl = document.getElementById("pegawai-count");
+  const toggleBtn = document.getElementById("pegawai-toggle-btn");
+  if (!listEl) return;
+
+  const filtered = PEGAWAI_STATE.jabatan === "Semua"
+    ? PEGAWAI_CACHE
+    : PEGAWAI_CACHE.filter((p) => String(p.Jabatan || "").trim() === PEGAWAI_STATE.jabatan);
+
+  if (countEl) countEl.textContent = filtered.length + " pegawai";
+  if (toggleBtn) toggleBtn.textContent = PEGAWAI_STATE.minimized ? "Tampilkan Daftar" : "Sembunyikan Daftar";
+
+  if (PEGAWAI_STATE.minimized) {
+    listEl.className = "";
+    listEl.innerHTML = '<div class="civitas-collapsed">Daftar pegawai sedang diperkecil (' + filtered.length + ' data). Klik <strong>Tampilkan Daftar</strong> untuk melihat.</div>';
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  listEl.className = "grid grid--3";
+  if (!filtered.length) {
+    listEl.innerHTML = emptyState("Data pegawai belum tersedia untuk filter ini.");
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PEGAWAI_PAGE_SIZE));
+  PEGAWAI_STATE.page = Math.min(Math.max(1, PEGAWAI_STATE.page), totalPages);
+  const start = (PEGAWAI_STATE.page - 1) * PEGAWAI_PAGE_SIZE;
+  const paged = filtered.slice(start, start + PEGAWAI_PAGE_SIZE);
+
+  listEl.innerHTML = paged.map((p) => {
     const photo = resolvePersonPhoto(p.FotoURL, p.JenisKelamin);
     return `
     <button type="button" class="person-card" data-open-pegawai="${escapeAttr(String(p.ID))}">
@@ -263,7 +343,8 @@ function renderPegawai(list) {
       </div>
     </button>`;
   }).join("");
-  el.querySelectorAll("[data-open-pegawai]").forEach((btn) => {
+
+  listEl.querySelectorAll("[data-open-pegawai]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const p = PEGAWAI_CACHE.find((x) => String(x.ID) === btn.dataset.openPegawai);
       if (!p) return;
@@ -277,14 +358,59 @@ function renderPegawai(list) {
       });
     });
   });
+
+  renderPaginationBar(pagEl, PEGAWAI_STATE.page, filtered.length, PEGAWAI_PAGE_SIZE, "pegawai", (next) => {
+    PEGAWAI_STATE.page = next;
+    drawPegawai();
+  });
 }
 
 function renderAlumni(list) {
-  const el = document.getElementById("alumni-list");
-  if (!el) return;
-  ALUMNI_CACHE = list;
-  if (!list.length) { el.innerHTML = emptyState("Data alumni belum tersedia."); return; }
-  el.innerHTML = list.map((a) => {
+  ALUMNI_CACHE = Array.isArray(list) ? list : [];
+  const sel = document.getElementById("alumni-year-filter");
+  if (sel) {
+    const years = Array.from(new Set(ALUMNI_CACHE.map((a) => String(a.TahunLulus || "").trim()).filter(Boolean))).sort((a, b) => Number(b) - Number(a));
+    sel.innerHTML = '<option value="Semua">Semua Angkatan</option>' + years.map((y) => `<option value="${escapeAttr(y)}">Angkatan ${escapeHTML(y)}</option>`).join("");
+    sel.value = years.includes(ALUMNI_STATE.year) ? ALUMNI_STATE.year : "Semua";
+    ALUMNI_STATE.year = sel.value;
+  }
+  drawAlumni();
+}
+
+function drawAlumni() {
+  const listEl = document.getElementById("alumni-list");
+  const pagEl = document.getElementById("alumni-pagination");
+  const countEl = document.getElementById("alumni-count");
+  const toggleBtn = document.getElementById("alumni-toggle-btn");
+  if (!listEl) return;
+
+  const filtered = ALUMNI_STATE.year === "Semua"
+    ? ALUMNI_CACHE
+    : ALUMNI_CACHE.filter((a) => String(a.TahunLulus || "").trim() === ALUMNI_STATE.year);
+
+  if (countEl) countEl.textContent = filtered.length + " alumni";
+  if (toggleBtn) toggleBtn.textContent = ALUMNI_STATE.minimized ? "Tampilkan Daftar" : "Sembunyikan Daftar";
+
+  if (ALUMNI_STATE.minimized) {
+    listEl.className = "";
+    listEl.innerHTML = '<div class="civitas-collapsed">Daftar alumni sedang diperkecil (' + filtered.length + ' data). Klik <strong>Tampilkan Daftar</strong> untuk melihat.</div>';
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  listEl.className = "grid grid--3";
+  if (!filtered.length) {
+    listEl.innerHTML = emptyState("Data alumni belum tersedia untuk angkatan ini.");
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ALUMNI_PAGE_SIZE));
+  ALUMNI_STATE.page = Math.min(Math.max(1, ALUMNI_STATE.page), totalPages);
+  const start = (ALUMNI_STATE.page - 1) * ALUMNI_PAGE_SIZE;
+  const paged = filtered.slice(start, start + ALUMNI_PAGE_SIZE);
+
+  listEl.innerHTML = paged.map((a) => {
     const photo = resolvePersonPhoto(a.FotoURL, a.JenisKelamin);
     return `
     <button type="button" class="person-card" data-open-alumni="${escapeAttr(String(a.ID))}">
@@ -296,7 +422,8 @@ function renderAlumni(list) {
       </div>
     </button>`;
   }).join("");
-  el.querySelectorAll("[data-open-alumni]").forEach((btn) => {
+
+  listEl.querySelectorAll("[data-open-alumni]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const a = ALUMNI_CACHE.find((x) => String(x.ID) === btn.dataset.openAlumni);
       if (!a) return;
@@ -308,6 +435,34 @@ function renderAlumni(list) {
         photo: resolvePersonPhoto(a.FotoURL, a.JenisKelamin),
         quote: a.Testimoni || ""
       });
+    });
+  });
+
+  renderPaginationBar(pagEl, ALUMNI_STATE.page, filtered.length, ALUMNI_PAGE_SIZE, "alumni", (next) => {
+    ALUMNI_STATE.page = next;
+    drawAlumni();
+  });
+}
+
+function renderPaginationBar(container, currentPage, total, pageSize, label, onChange) {
+  if (!container) return;
+  if (total <= pageSize) {
+    container.innerHTML = "<span>Menampilkan " + total + " " + escapeHTML(label) + ".</span>";
+    return;
+  }
+  const totalPages = Math.ceil(total / pageSize);
+  const start = (currentPage - 1) * pageSize + 1;
+  const end = Math.min(total, currentPage * pageSize);
+  let btns = '<button type="button" class="pagination__btn" data-pg="' + (currentPage - 1) + '"' + (currentPage <= 1 ? " disabled" : "") + '>‹ Sebelumnya</button>';
+  for (let p = 1; p <= totalPages; p++) {
+    btns += '<button type="button" class="pagination__btn' + (p === currentPage ? " is-active" : "") + '" data-pg="' + p + '">' + p + '</button>';
+  }
+  btns += '<button type="button" class="pagination__btn" data-pg="' + (currentPage + 1) + '"' + (currentPage >= totalPages ? " disabled" : "") + '>Berikutnya ›</button>';
+  container.innerHTML = '<span>Menampilkan <strong>' + start + '–' + end + '</strong> dari <strong>' + total + '</strong> ' + escapeHTML(label) + ' (maks. ' + pageSize + '/halaman)</span><div class="pagination__btns">' + btns + '</div>';
+  container.querySelectorAll("[data-pg]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const target = Number(b.dataset.pg);
+      if (!b.disabled && target >= 1 && target <= totalPages) onChange(target);
     });
   });
 }
@@ -345,14 +500,16 @@ function renderSistem(settings) {
   const el = document.getElementById("sistem-grid");
   if (!el) return;
   const items = [
-    { label: "Presensi Guru", url: safeUrl(settings.LinkPresensiGuru), desc: "Rekam kehadiran pegawai secara digital." },
-    { label: "e-Rapor", url: safeUrl(settings.LinkERapor), desc: "Akses nilai dan rapor Kurikulum Merdeka." },
-    { label: "Browser Ujian", url: safeUrl(settings.LinkUjian), desc: "Portal ujian sekolah berbasis komputer." }
+    { label: "Presensi Guru", url: safeUrl(settings.LinkPresensiGuru), desc: "Kehadiran guru & staf digital." },
+    { label: "e-Rapor", url: safeUrl(settings.LinkERapor), desc: "Pengolahan nilai & rapor siswa." },
+    { label: "Browser Ujian", url: safeUrl(settings.LinkUjian), desc: "Ujian sekolah berbasis komputer." },
+    { label: "e-Learning", url: safeUrl(settings.LinkELearning), desc: "Materi, tugas & belajar daring." },
+    { label: "SPMB", url: safeUrl(settings.LinkSPMB), desc: "Seleksi Penerimaan Murid Baru." }
   ].filter((i) => i.url);
   if (!items.length) { el.innerHTML = emptyState("Tautan sistem belum diisi di menu admin."); return; }
   el.innerHTML = items.map((i) => `
     <a class="sistem__card" href="${escapeAttr(i.url)}" target="_blank" rel="noopener">
-      <b>${escapeHTML(i.label)}</b><span>${escapeHTML(i.desc)}</span><em>Buka sistem →</em>
+      <b>${escapeHTML(i.label)}</b><span>${escapeHTML(i.desc)}</span><em>Buka →</em>
     </a>`).join("");
 }
 
@@ -405,7 +562,7 @@ function renderKalender(events, settings) {
           <div class="kalender-card__date">${escapeHTML(k.TanggalMulai)}${k.TanggalSelesai && k.TanggalSelesai !== k.TanggalMulai ? " – " + escapeHTML(k.TanggalSelesai) : ""}</div>
           <div class="kalender-card__title">${escapeHTML(k.Judul || "")}</div>
           <div class="kalender-card__meta">${[k.Waktu, k.Lokasi].filter(Boolean).map(escapeHTML).join(" · ")}</div>
-          ${k.Keterangan ? `<p style="font-size:0.86rem;color:var(--ink-soft);margin-top:6px;">${escapeHTML(k.Keterangan)}</p>` : ""}
+          ${k.Keterangan ? `<div class="richtext-output" style="font-size:0.86rem;margin-top:8px;">${sanitizeHTML(k.Keterangan)}</div>` : ""}
         </div>`).join("")}</div>`;
     }
   }
@@ -503,8 +660,10 @@ function sanitizeHTML(html) {
   doc.querySelectorAll("script,style,iframe,object,embed").forEach((n) => n.remove());
   doc.querySelectorAll("*").forEach((el) => {
     Array.from(el.attributes).forEach((attr) => {
-      if (attr.name.toLowerCase().startsWith("on")) el.removeAttribute(attr.name);
-      if (attr.name === "href" && !safeUrl(attr.value)) el.removeAttribute(attr.name);
+      const name = attr.name.toLowerCase();
+      if (name.startsWith("on")) el.removeAttribute(attr.name);
+      if (name === "href" && !safeUrl(attr.value)) el.removeAttribute(attr.name);
+      if (name === "style" && /url\s*\(|expression\s*\(/i.test(attr.value)) el.removeAttribute(attr.name);
     });
   });
   return doc.body.innerHTML;

@@ -17,7 +17,7 @@
     <a href="#beranda" class="nav__brand">
       <span class="nav__brand-mark" id="brand-mark">S2</span>
       <img id="brand-logo" class="nav__brand-logo" alt="Logo sekolah" style="display:none;">
-      <span data-nama-sekolah>SMP NEGERI 2 Krui</span>
+      <span data-nama-sekolah>SMP Negeri 2 Krui</span>
     </a>
     <ul class="nav__links" id="nav-links">
       <li data-menu-key="video"><a href="#video">Video</a></li>
@@ -59,12 +59,14 @@
   </section>
 
   <!-- VIDEO BERANDA -->
-  <section id="video" class="section" data-menu-key="video">
+  <section id="video" class="section section--compact" data-menu-key="video">
     <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Tayangan Sekolah</span>
-        <h2>Video Kegiatan &amp; Profil</h2>
-        <p>Pilih video pada daftar di samping untuk langsung memutar dokumentasi dan informasi terbaru sekolah.</p>
+      <div class="section-head section-head--compact">
+        <div>
+          <span class="eyebrow">Tayangan Sekolah</span>
+          <h2>Video Kegiatan &amp; Profil</h2>
+        </div>
+        <p>Pilih video pada daftar di samping untuk langsung memutar.</p>
       </div>
       <div id="video-layout" class="empty-state">Memuat daftar video…</div>
     </div>
@@ -116,14 +118,17 @@
   </section>
 
   <!-- BERITA -->
-  <section id="berita" class="section section--alt" data-menu-key="berita">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Kabar Sekolah</span>
-        <h2>Berita &amp; Kegiatan</h2>
-        <p>Informasi terbaru seputar prestasi dan kegiatan siswa.</p>
+  <section id="berita" class="section section--alt section--compact" data-menu-key="berita">
+    <div class="wrap wrap--wide">
+      <div class="section-head section-head--compact">
+        <div>
+          <span class="eyebrow">Kabar Sekolah</span>
+          <h2>Berita &amp; Kegiatan</h2>
+        </div>
+        <p>Maks. 5 berita per baris halaman.</p>
       </div>
-      <div id="berita-list" class="grid grid--3"><div class="empty-state">Memuat berita…</div></div>
+      <div id="berita-list" class="grid grid--5"><div class="empty-state">Memuat berita…</div></div>
+      <div id="berita-pagination" class="pagination"></div>
     </div>
   </section>
 
@@ -186,21 +191,47 @@
         <button data-tab="tab-alumni">Alumni</button>
       </div>
       <div id="tab-pegawai" class="tab-panel is-active">
-        <div id="pegawai-list" class="grid grid--3"><div class="empty-state">Memuat data pegawai…</div></div>
+        <div class="civitas-toolbar">
+          <div class="civitas-toolbar__left">
+            <select id="pegawai-jabatan-filter" class="civitas-select" aria-label="Filter jabatan pegawai">
+              <option value="Semua">Semua Jabatan</option>
+            </select>
+            <span id="pegawai-count" class="civitas-count"></span>
+          </div>
+          <button type="button" id="pegawai-toggle-btn" class="civitas-toggle">Sembunyikan Daftar</button>
+        </div>
+        <div id="pegawai-list-wrap">
+          <div id="pegawai-list" class="grid grid--3"><div class="empty-state">Memuat data pegawai…</div></div>
+          <div id="pegawai-pagination" class="pagination"></div>
+        </div>
       </div>
       <div id="tab-alumni" class="tab-panel">
-        <div id="alumni-list" class="grid grid--3"><div class="empty-state">Memuat data alumni…</div></div>
+        <div class="civitas-toolbar">
+          <div class="civitas-toolbar__left">
+            <select id="alumni-year-filter" class="civitas-select" aria-label="Filter tahun lulus alumni">
+              <option value="Semua">Semua Angkatan</option>
+            </select>
+            <span id="alumni-count" class="civitas-count"></span>
+          </div>
+          <button type="button" id="alumni-toggle-btn" class="civitas-toggle">Sembunyikan Daftar</button>
+        </div>
+        <div id="alumni-list-wrap">
+          <div id="alumni-list" class="grid grid--3"><div class="empty-state">Memuat data alumni…</div></div>
+          <div id="alumni-pagination" class="pagination"></div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- SISTEM -->
-  <section id="sistem" class="section sistem" data-menu-key="sistem">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Layanan Digital</span>
-        <h2>Akses Sistem Sekolah</h2>
-        <p>Tautan cepat ke sistem presensi, akademik, dan ujian sekolah.</p>
+  <section id="sistem" class="section section--compact sistem" data-menu-key="sistem">
+    <div class="wrap wrap--wide">
+      <div class="section-head section-head--compact">
+        <div>
+          <span class="eyebrow">Layanan Digital</span>
+          <h2>Akses Sistem Sekolah</h2>
+        </div>
+        <p>Presensi, e-Rapor, Ujian, e-Learning, dan SPMB.</p>
       </div>
       <div id="sistem-grid" class="sistem__grid"><div class="empty-state">Memuat tautan sistem…</div></div>
     </div>
