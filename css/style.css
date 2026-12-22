@@ -42,6 +42,27 @@ body {
 img { max-width: 100%; display: block; }
 a { color: inherit; }
 
+/* Rata kiri-kanan untuk semua teks isi (paragraf) di konten utama — judul,
+   tombol, label, dan navigasi SENGAJA tidak ikut rata kiri-kanan karena
+   teksnya pendek dan justru akan terlihat renggang/aneh kalau dipaksakan. */
+p,
+.richtext-output p,
+.richtext-output li,
+.section-head p,
+.hero__lead,
+.card__excerpt,
+.announcement-row__excerpt,
+.person-modal__quote,
+.ppdb__steps span,
+.kontak__list span,
+.video-player__meta p,
+.kalender-card__meta,
+.galeri__caption {
+  text-align: justify;
+  text-align-last: left; /* baris terakhir tetap rata kiri agar tidak renggang aneh */
+  text-justify: inter-word;
+}
+
 .wrap { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
 .wrap--wide { max-width: 1200px; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; margin: 0; }
