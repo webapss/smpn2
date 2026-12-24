@@ -8,7 +8,7 @@ const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xml
 const PEGAWAI_PAGE_SIZE = 6;
 const ALUMNI_PAGE_SIZE = 10;
 const BERITA_PAGE_SIZE = 5;
-const GALERI_PAGE_SIZE = 15; // 3 baris x 5 kolom
+const GALERI_PAGE_SIZE = 5; // maksimal 5 foto per halaman
 
 let PENGUMUMAN_CACHE = [];
 let BERITA_CACHE = [];

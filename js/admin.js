@@ -591,44 +591,85 @@ function initLabelForm() {
 /* USERS */
 async function loadUserAccounts() {
   const users = await apiGet("users", { token: TOKEN });
+  const list = Array.isArray(users) ? users : [];
   const el = document.getElementById("table-user");
   if (!el) return;
   el.innerHTML = `<div class="admin-table-wrap"><table class="admin-table">
     <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr></thead>
-    <tbody>${(Array.isArray(users) ? users : []).map((u) => `
+    <tbody>${list.map((u) => `
       <tr>
         <td>${escapeHTML(u.Username)}</td>
         <td>${escapeHTML(u.NamaPengguna || "-")}</td>
         <td>${escapeHTML(ROLE_LABELS[u.Role] || u.Role)}</td>
         <td class="row-actions">
+          <button class="action-edit" data-edit-user="${escapeAttr(u.Username)}">Edit</button>
           ${u.Username === CURRENT_USERNAME ? "" : `<button class="action-delete" data-del-user="${escapeAttr(u.Username)}">Hapus</button>`}
         </td>
       </tr>`).join("")}</tbody></table></div>`;
+  el.querySelectorAll("[data-edit-user]").forEach((b) => b.addEventListener("click", () => {
+    openUserForm(list.find((u) => u.Username === b.dataset.editUser));
+  }));
   el.querySelectorAll("[data-del-user]").forEach((b) => b.addEventListener("click", async () => {
-    await apiPost({ action: "deleteUser", username: b.dataset.delUser });
+    if (!confirm('Hapus akun "' + b.dataset.delUser + '"? Akun ini tidak bisa login lagi.')) return;
+    const res = await apiPost({ action: "deleteUser", username: b.dataset.delUser });
+    if (!res.success) alert(res.message || "Gagal menghapus akun.");
     loadUserAccounts();
   }));
 }
+const ROLE_OPTIONS_HTML = '<option value="Editor">Editor (Pengumuman &amp; Galeri)</option>' +
+  '<option value="PetugasGaleri">Petugas Galeri (+ Pengumuman)</option>' +
+  '<option value="PenulisKarya">Penulis Karya (hanya Karya Murid miliknya)</option>' +
+  '<option value="Admin">Admin (Akses Penuh)</option>';
+
 function initAddUserButton() {
   const btn = document.getElementById("add-user-btn");
   if (!btn) return;
-  btn.addEventListener("click", () => {
-    const box = document.getElementById("form-user");
-    box.innerHTML = `<div class="form-panel"><h3>Tambah Pengguna</h3><div id="user-alert"></div>
-      <form id="new-user-form"><div class="form-grid">
-        <div class="field"><label>Username</label><input name="username" required></div>
-        <div class="field"><label>Password (min. 6)</label><input name="password" type="password" minlength="6" required></div>
-        <div class="field"><label>Nama Pengguna</label><input name="nama" required></div>
-        <div class="field"><label>Peran</label><select name="role"><option value="Editor">Editor (Pengumuman &amp; Galeri)</option><option value="PetugasGaleri">Petugas Galeri (+ Pengumuman)</option><option value="PenulisKarya">Penulis Karya (hanya Karya Murid miliknya)</option><option value="Admin">Admin (Akses Penuh)</option></select></div>
-      </div><div class="form-actions"><button type="submit" class="btn btn--primary">Simpan</button><button type="button" class="btn btn--outline" data-cancel>Batal</button></div></form></div>`;
-    box.querySelector("[data-cancel]").addEventListener("click", () => box.innerHTML = "");
-    box.querySelector("form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const f = e.target;
-      const res = await apiPost({ action: "createUser", username: f.username.value.trim(), password: f.password.value, nama: f.nama.value.trim(), role: f.role.value });
-      if (res.success) { box.innerHTML = ""; loadUserAccounts(); }
-      else { document.getElementById("user-alert").innerHTML = alertBox("err", res.message || "Gagal."); }
-    });
+  btn.addEventListener("click", () => openUserForm(null));
+}
+
+// user = null -> tambah akun baru; user = {...} -> edit akun yang ada
+function openUserForm(user) {
+  const isEdit = !!user;
+  const box = document.getElementById("form-user");
+  box.innerHTML = `<div class="form-panel"><h3>${isEdit ? "Edit Pengguna" : "Tambah Pengguna"}</h3><div id="user-alert"></div>
+    <form id="user-form"><div class="form-grid">
+      <div class="field"><label>Username</label><input name="username" required ${isEdit ? "readonly" : ""}></div>
+      <div class="field"><label>${isEdit ? "Password Baru (kosongkan jika tidak diganti)" : "Password (min. 6)"}</label><input name="password" type="password" minlength="6" ${isEdit ? "" : "required"} autocomplete="new-password"></div>
+      <div class="field"><label>Nama Pengguna</label><input name="nama" required></div>
+      <div class="field"><label>Peran</label><select name="role">${ROLE_OPTIONS_HTML}</select>
+        ${isEdit && user.Username === CURRENT_USERNAME ? "<small>Peran akun Anda sendiri tidak dapat diturunkan.</small>" : ""}</div>
+    </div><div class="form-actions"><button type="submit" class="btn btn--primary">Simpan</button><button type="button" class="btn btn--outline" data-cancel>Batal</button></div></form></div>`;
+
+  const f = box.querySelector("form");
+  if (isEdit) {
+    f.elements.username.value = user.Username;
+    f.elements.nama.value = user.NamaPengguna || "";
+    f.elements.role.value = user.Role;
+  }
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+  box.querySelector("[data-cancel]").addEventListener("click", () => box.innerHTML = "");
+
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById("user-alert");
+    const wantedRole = f.elements.role.value;
+    const payload = isEdit
+      ? { action: "updateUser", username: f.elements.username.value, nama: f.elements.nama.value.trim(), role: wantedRole, newPassword: f.elements.password.value }
+      : { action: "createUser", username: f.elements.username.value.trim(), password: f.elements.password.value, nama: f.elements.nama.value.trim(), role: wantedRole };
+    const res = await apiPost(payload);
+    if (!res.success) { alertEl.innerHTML = alertBox("err", res.message || "Gagal menyimpan akun."); return; }
+
+    // Verifikasi: pastikan peran yang tersimpan sama dengan yang dipilih
+    // (kalau Code.gs di server masih versi lama, peran bisa tersimpan berbeda).
+    const users = await apiGet("users", { token: TOKEN });
+    const saved = (Array.isArray(users) ? users : []).find((u) => u.Username === f.elements.username.value.trim());
+    if (saved && saved.Role !== wantedRole) {
+      alertEl.innerHTML = alertBox("err", "Akun tersimpan, tetapi perannya menjadi \"" + saved.Role + "\", bukan \"" + (ROLE_LABELS[wantedRole] || wantedRole) + "\". Code.gs di Apps Script kemungkinan belum versi terbaru — tempel ulang Code.gs lalu Deploy sebagai New version, kemudian ubah peran akun ini lewat tombol Edit.");
+      loadUserAccounts();
+      return;
+    }
+    box.innerHTML = "";
+    loadUserAccounts();
   });
 }
 
