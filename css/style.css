@@ -156,6 +156,19 @@ p { margin: 0; }
 .profil__leader img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--sage-50); border: 1px solid var(--line); }
 .profil__leader strong { display: block; color: var(--teal-900); font-family: var(--font-display); font-size: 1.05rem; }
 .profil__leader span { color: var(--ink-soft); font-size: 0.88rem; }
+
+/* Kartu kepala sekolah menyatu di dalam blok Sejarah: foto float di kiri
+   (proporsional, tidak mendominasi), teks sejarah mengalir di sampingnya. */
+.profil__block { overflow: hidden; } /* clearfix sederhana supaya float tertampung rapi */
+.profil__block .profil__leader {
+  float: left; flex-direction: column; text-align: center;
+  gap: 10px; max-width: 160px; margin: 2px 20px 14px 0; padding: 16px 14px;
+}
+.profil__block .profil__leader img { width: 88px; height: 88px; margin: 0 auto; }
+@media (max-width: 640px) {
+  .profil__block .profil__leader { float: none; max-width: 100%; flex-direction: row; text-align: left; margin: 0 0 18px; }
+  .profil__block .profil__leader img { margin: 0; }
+}
 @media (max-width: 860px) { .profil__grid { grid-template-columns: 1fr; } }
 
 .richtext-output { color: var(--ink-soft); line-height: 1.7; }
@@ -211,8 +224,9 @@ p { margin: 0; }
 @media (max-width: 680px) { .announcement-row { grid-template-columns: 1fr; } .announcement-row__thumb { width: 100%; } }
 
 /* GALERI */
-.galeri__caption { padding: 12px 16px; font-size: 0.86rem; color: var(--ink-soft); }
+.galeri__caption { padding: 8px 10px; font-size: 0.78rem; color: var(--ink-soft); }
 .galeri-item { cursor: pointer; }
+.galeri-item .card__media { aspect-ratio: 1/1; } /* lebih kecil & kompak dibanding 4/3 biasa */
 .galeri-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .galeri-filter button { padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
 .galeri-filter button.is-active { background: var(--teal-700); color: var(--white); border-color: var(--teal-700); }
@@ -326,3 +340,12 @@ p { margin: 0; }
 /* FOOTER */
 .footer { background: var(--teal-900); color: rgba(255,255,255,.72); padding: 32px 0; font-size: 0.85rem; }
 .footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+/* ================= KARYA MURID (halaman khusus) ================= */
+.karya-hero { padding-bottom: 8px; }
+.karya-hero h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); color: var(--teal-900); margin: 6px 0 10px; }
+.karya-hero p { max-width: 62ch; color: var(--ink-soft); }
+.karya-group-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--teal-900); margin: 30px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.karya-group-title:first-child { margin-top: 0; }
+.karya-badge { align-self: flex-start; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sage-50); border: 1px solid var(--line); color: var(--teal-700); font-size: 0.72rem; font-weight: 700; }
+.karya-card .card__title { font-size: 1rem; }

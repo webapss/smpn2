@@ -8,6 +8,7 @@ const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xml
 const PEGAWAI_PAGE_SIZE = 6;
 const ALUMNI_PAGE_SIZE = 10;
 const BERITA_PAGE_SIZE = 5;
+const GALERI_PAGE_SIZE = 15; // 3 baris x 5 kolom
 
 let PENGUMUMAN_CACHE = [];
 let BERITA_CACHE = [];
@@ -18,6 +19,7 @@ let ALUMNI_CACHE = [];
 let ACTIVE_GALERI_FILTER = "Semua";
 let ACTIVE_VIDEO_INDEX = 0;
 let BERITA_PAGE = 1;
+let GALERI_PAGE = 1;
 
 let PEGAWAI_STATE = { jabatan: "Semua", page: 1, minimized: false };
 let ALUMNI_STATE = { year: "Semua", page: 1, minimized: false };
@@ -70,7 +72,7 @@ async function loadAllData() {
 }
 
 function applyMenuVisibility(settings) {
-  const keys = ["video", "profil", "pengumuman", "berita", "galeri", "ppdb", "civitas", "sistem", "kontak"];
+  const keys = ["video", "profil", "pengumuman", "berita", "galeri", "karyamurid", "ppdb", "civitas", "sistem", "kontak"];
   keys.forEach((k) => {
     const raw = settings["Menu_" + k];
     const isVisible = raw === undefined || raw === "" || String(raw).toLowerCase() !== "false";
@@ -237,13 +239,24 @@ function openArticleModal(cache, id) {
   document.getElementById("article-modal").classList.add("is-open");
 }
 
-function renderGaleri(list) { GALERI_CACHE = list; renderGaleriGrid(); }
+function renderGaleri(list) { GALERI_CACHE = list; GALERI_PAGE = 1; renderGaleriGrid(); }
 function renderGaleriGrid() {
   const el = document.getElementById("galeri-grid");
+  const pagEl = document.getElementById("galeri-pagination");
   if (!el) return;
   const filtered = ACTIVE_GALERI_FILTER === "Semua" ? GALERI_CACHE : GALERI_CACHE.filter((g) => g.Kategori === ACTIVE_GALERI_FILTER);
-  if (!filtered.length) { el.innerHTML = emptyState("Belum ada foto pada kategori ini."); return; }
-  el.innerHTML = filtered.slice(0, 24).map((g) => `
+  if (!filtered.length) {
+    el.innerHTML = emptyState("Belum ada foto pada kategori ini.");
+    if (pagEl) pagEl.innerHTML = "";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / GALERI_PAGE_SIZE));
+  GALERI_PAGE = Math.min(Math.max(1, GALERI_PAGE), totalPages);
+  const start = (GALERI_PAGE - 1) * GALERI_PAGE_SIZE;
+  const paged = filtered.slice(start, start + GALERI_PAGE_SIZE);
+
+  el.innerHTML = paged.map((g) => `
     <figure class="card galeri-item" data-open-galeri="${escapeAttr(String(g.ID))}" tabindex="0" role="button">
       <div class="card__media"><img src="${escapeAttr(g.URLGambar || "")}" alt="${escapeAttr(g.Judul || "")}" loading="lazy"></div>
       <figcaption class="galeri__caption">${escapeHTML(g.Judul || "")}</figcaption>
@@ -258,6 +271,11 @@ function renderGaleriGrid() {
       document.getElementById("galeri-modal").classList.add("is-open");
     });
   });
+
+  renderPaginationBar(pagEl, GALERI_PAGE, filtered.length, GALERI_PAGE_SIZE, "foto", (next) => {
+    GALERI_PAGE = next;
+    renderGaleriGrid();
+  });
 }
 
 function renderGaleriFilter(labels) {
@@ -268,6 +286,7 @@ function renderGaleriFilter(labels) {
   el.querySelectorAll("[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       ACTIVE_GALERI_FILTER = btn.dataset.filter;
+      GALERI_PAGE = 1;
       el.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.filter === ACTIVE_GALERI_FILTER));
       renderGaleriGrid();
     });

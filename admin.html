@@ -53,6 +53,7 @@
             <button type="button" data-panel="panel-berita" data-admin-only>Berita</button>
             <button type="button" data-panel="panel-galeri">Galeri &amp; Label</button>
             <button type="button" data-panel="panel-kalender" data-admin-only>Kalender</button>
+            <button type="button" data-panel="panel-karyamurid" data-admin-only>Karya Murid</button>
           </div>
         </div>
 
@@ -74,6 +75,7 @@
 
         <button type="button" class="admin-flat-link" data-panel="panel-pengumuman" data-non-admin-only style="display:none;">Pengumuman</button>
         <button type="button" class="admin-flat-link" data-panel="panel-galeri" data-non-admin-only style="display:none;">Galeri &amp; Label</button>
+        <button type="button" class="admin-flat-link" data-panel="panel-karyamurid" data-non-admin-only style="display:none;">Karya Murid</button>
         <button type="button" class="admin-flat-link" data-panel="panel-akun" data-non-admin-only style="display:none;">Akun Saya</button>
       </nav>
 
@@ -100,6 +102,7 @@
         <button type="button" data-panel="panel-berita" data-admin-only>Berita</button>
         <button type="button" data-panel="panel-galeri">Galeri &amp; Label</button>
         <button type="button" data-panel="panel-kalender" data-admin-only>Kalender</button>
+        <button type="button" data-panel="panel-karyamurid">Karya Murid</button>
       </div>
       <div class="admin-mobile-group" data-admin-only>
         <div class="admin-mobile-label">Civitas</div>
@@ -293,6 +296,19 @@
     </section>
 
     <!-- PENGGUNA -->
+        <!-- KARYA MURID -->
+    <section id="panel-karyamurid" class="admin-panel">
+      <div class="admin-panel-head">
+        <div>
+          <h2>Karya Murid</h2>
+          <p id="karyamurid-hint">Tulisan hasil karya siswa. Admin melihat semua karya; Penulis Karya hanya melihat dan mengelola karyanya sendiri.</p>
+        </div>
+        <button class="btn btn--outline" data-add="karyamurid">+ Tambah Karya</button>
+      </div>
+      <div id="form-karyamurid"></div>
+      <div id="table-karyamurid"></div>
+    </section>
+
     <section id="panel-pengguna" class="admin-panel">
       <div class="admin-panel-head">
         <div><h2>Akun Pengguna</h2><p>Kelola Admin, Editor, dan Petugas Galeri.</p></div>

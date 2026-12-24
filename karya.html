@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karya Murid — SMP Negeri 2 Krui</title>
+<meta name="description" content="Kumpulan tulisan hasil karya siswa SMP Negeri 2 Krui: puisi, cerpen, esai, dan karya tulis lainnya.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a href="index.html" class="nav__brand">
+      <span class="nav__brand-mark" id="brand-mark">S2</span>
+      <img id="brand-logo" class="nav__brand-logo" alt="Logo sekolah" style="display:none;">
+      <span data-nama-sekolah>SMP NEGERI 2 KRUI</span>
+    </a>
+    <ul class="nav__links" id="nav-links">
+      <li><a href="index.html#profil">Profil</a></li>
+      <li><a href="index.html#pengumuman">Pengumuman</a></li>
+      <li><a href="index.html#berita">Berita</a></li>
+      <li><a href="index.html#galeri">Galeri</a></li>
+      <li><a href="karya.html" aria-current="page"><strong>Karya Murid</strong></a></li>
+      <li><a href="index.html#kontak">Kontak</a></li>
+    </ul>
+    <a href="index.html" class="nav__admin">← Web Utama</a>
+    <button class="nav__toggle" aria-label="Buka menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="section karya-hero">
+    <div class="wrap">
+      <span class="eyebrow">Ruang Berkarya</span>
+      <h1>Karya Murid</h1>
+      <p>Tulisan hasil karya siswa SMP Negeri 2 Krui. Pilih jenis karya untuk menampilkan daftar sesuai kategorinya.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <div id="karya-filter" class="galeri-filter"></div>
+      <div id="karya-list"><div class="empty-state">Memuat karya…</div></div>
+      <div id="karya-pagination" class="pagination"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span data-nama-sekolah>SMP Negeri 2 Krui</span>
+    <span>&copy; <span id="tahun"></span> — Portal Sekolah Digital</span>
+  </div>
+</footer>
+
+<div id="article-modal" class="modal" aria-hidden="true">
+  <div class="modal__backdrop" data-modal-close></div>
+  <div class="modal__panel">
+    <button class="modal__close" data-modal-close aria-label="Tutup">&times;</button>
+    <span class="card__date" id="modal-article-date"></span>
+    <h3 id="modal-article-title" style="margin-top:6px;"></h3>
+    <img id="modal-article-img" alt="" style="display:none;width:100%;max-height:320px;object-fit:cover;border-radius:6px;margin-top:16px;">
+    <div id="modal-article-body" class="richtext-output" style="margin-top:16px;"></div>
+  </div>
+</div>
+
+<script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
+<script src="js/config.js"></script>
+<script src="js/karya.js"></script>
+</body>
+</html>

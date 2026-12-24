@@ -25,6 +25,7 @@
       <li data-menu-key="pengumuman"><a href="#pengumuman">Pengumuman</a></li>
       <li data-menu-key="berita"><a href="#berita">Berita</a></li>
       <li data-menu-key="galeri"><a href="#galeri">Galeri</a></li>
+      <li data-menu-key="karyamurid"><a href="karya.html">Karya Murid</a></li>
       <li data-menu-key="ppdb"><a href="#ppdb">PPDB</a></li>
       <li data-menu-key="civitas"><a href="#civitas">Civitas</a></li>
       <li data-menu-key="kontak"><a href="#kontak">Kontak</a></li>
@@ -79,16 +80,16 @@
         <span class="eyebrow">Tentang Kami</span>
         <h2 id="profil-nama-sekolah">Profil Sekolah</h2>
       </div>
-      <div id="profil-leader" class="profil__leader" style="display:none;">
-        <img id="leader-photo" alt="Kepala Sekolah">
-        <div>
-          <strong id="leader-name"></strong>
-          <span id="leader-jabatan"></span>
-        </div>
-      </div>
       <div class="profil__grid">
         <div class="profil__block">
           <h3>Sejarah</h3>
+          <div id="profil-leader" class="profil__leader" style="display:none;">
+            <img id="leader-photo" alt="Kepala Sekolah">
+            <div>
+              <strong id="leader-name"></strong>
+              <span id="leader-jabatan"></span>
+            </div>
+          </div>
           <div id="profil-sejarah" class="richtext-output">Memuat…</div>
         </div>
         <div>
@@ -140,7 +141,8 @@
         <h2>Galeri Kegiatan</h2>
       </div>
       <div id="galeri-filter" class="galeri-filter"></div>
-      <div id="galeri-grid" class="grid grid--4"><div class="empty-state">Memuat galeri…</div></div>
+      <div id="galeri-grid" class="grid grid--5"><div class="empty-state">Memuat galeri…</div></div>
+      <div id="galeri-pagination" class="pagination"></div>
     </div>
   </section>
 

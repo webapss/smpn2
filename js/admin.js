@@ -39,7 +39,7 @@ const RESOURCE_CACHE = {};
 
 const ADMIN_PEGAWAI_STATE = { search: "", jabatan: "Semua", page: 1, minimized: false };
 const ADMIN_ALUMNI_STATE = { search: "", year: "Semua", page: 1, minimized: false };
-const MODAL_RESOURCES = ["pengumuman", "berita", "kalender"];
+const MODAL_RESOURCES = ["pengumuman", "berita", "kalender", "karyamurid"];
 let ACTIVE_MODAL_CTX = null;
 
 const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
@@ -51,6 +51,7 @@ const MENU_ITEMS = [
   { key: "pengumuman", label: "Pengumuman", desc: "Papan pengumuman resmi sekolah." },
   { key: "berita", label: "Berita", desc: "Liputan dan artikel kegiatan sekolah." },
   { key: "galeri", label: "Galeri Kegiatan", desc: "Dokumentasi foto kegiatan." },
+  { key: "karyamurid", label: "Karya Murid", desc: "Halaman khusus tulisan hasil karya siswa per kategori." },
   { key: "ppdb", label: "PPDB Online", desc: "Formulir pendaftaran siswa baru." },
   { key: "civitas", label: "Civitas (Pegawai & Alumni)", desc: "Direktori pegawai dan alumni beserta testimoni." },
   { key: "sistem", label: "Akses Sistem Sekolah", desc: "Tautan Presensi, e-Rapor, dan Ujian." },
@@ -126,6 +127,19 @@ const RESOURCES = {
       { key: "Testimoni", label: "Testimoni", type: "textarea", full: true }
     ],
     tableColumns: ["Nama", "TahunLulus", "JenisKelamin", "KeteranganSaatIni"]
+  },
+  karyamurid: {
+    sheet: "KaryaMurid", idField: "ID", listAction: "karyaMuridAdmin", title: "Karya Murid",
+    columns: [
+      { key: "Judul", label: "Judul Karya", type: "text", required: true, full: true },
+      { key: "Kategori", label: "Jenis Karya (mis. Puisi, Cerpen, Esai, Pantun)", type: "text", required: true },
+      { key: "Tanggal", label: "Tanggal Post", type: "date", required: true },
+      { key: "Penulis", label: "Nama Penulis (siswa)", type: "text", required: true },
+      { key: "Status", label: "Status", type: "select", options: ["Publish", "Draft"] },
+      { key: "Gambar", label: "Gambar (Opsional)", type: "image", full: true },
+      { key: "Isi", label: "Isi Karya", type: "richtext", full: true }
+    ],
+    tableColumns: ["Judul", "Kategori", "Penulis", "Tanggal", "Status"]
   },
   kalender: {
     sheet: "Kalender", idField: "ID", listAction: "kalenderAdmin", title: "Agenda Kalender",
@@ -223,19 +237,36 @@ function initLogout() {
   if (b2) b2.addEventListener("click", doLogout);
 }
 
+// Panel yang boleh dibuka tiap peran non-Admin. Harus sejalan dengan
+// ROLE_SHEETS di Code.gs (server tetap yang menentukan; ini hanya tampilan).
+const ROLE_PANELS = {
+  Editor: ["panel-pengumuman", "panel-galeri", "panel-akun"],
+  PetugasGaleri: ["panel-pengumuman", "panel-galeri", "panel-akun"],
+  PenulisKarya: ["panel-karyamurid", "panel-akun"]
+};
+const ROLE_LABELS = { Admin: "Admin", Editor: "Editor", PetugasGaleri: "Petugas Galeri", PenulisKarya: "Penulis Karya" };
+
 function showDashboard() {
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("admin-shell").style.display = "block";
   const isAdmin = CURRENT_ROLE === "Admin";
-  document.getElementById("role-badge").textContent = CURRENT_ROLE === "Admin" ? "Admin" : CURRENT_ROLE === "Editor" ? "Editor" : "Petugas Galeri";
+  document.getElementById("role-badge").textContent = ROLE_LABELS[CURRENT_ROLE] || CURRENT_ROLE;
   document.querySelectorAll("[data-admin-only]").forEach((el) => { el.style.display = isAdmin ? "" : "none"; });
   document.querySelectorAll("[data-non-admin-only]").forEach((el) => { el.style.display = isAdmin ? "none" : ""; });
 
-  activatePanel(isAdmin ? "panel-profil" : "panel-pengumuman");
+  const allowed = isAdmin ? null : (ROLE_PANELS[CURRENT_ROLE] || ["panel-akun"]);
+  if (!isAdmin) {
+    document.querySelectorAll("[data-panel]").forEach((btn) => {
+      if (btn.classList.contains("admin-brand")) { btn.dataset.panel = allowed[0]; return; }
+      if (!allowed.includes(btn.dataset.panel)) btn.style.display = "none";
+    });
+  }
 
-  loadGaleriLabels();
-  loadResource("pengumuman");
-  loadResource("galeri");
+  activatePanel(isAdmin ? "panel-profil" : allowed[0]);
+
+  if (isAdmin || allowed.includes("panel-galeri")) { loadGaleriLabels(); loadResource("galeri"); }
+  if (isAdmin || allowed.includes("panel-pengumuman")) loadResource("pengumuman");
+  if (isAdmin || allowed.includes("panel-karyamurid")) loadResource("karyamurid");
   if (isAdmin) {
     initProfilRichEditors();
     loadProfilForm();
@@ -568,7 +599,7 @@ async function loadUserAccounts() {
       <tr>
         <td>${escapeHTML(u.Username)}</td>
         <td>${escapeHTML(u.NamaPengguna || "-")}</td>
-        <td>${escapeHTML(u.Role)}</td>
+        <td>${escapeHTML(ROLE_LABELS[u.Role] || u.Role)}</td>
         <td class="row-actions">
           ${u.Username === CURRENT_USERNAME ? "" : `<button class="action-delete" data-del-user="${escapeAttr(u.Username)}">Hapus</button>`}
         </td>
@@ -588,7 +619,7 @@ function initAddUserButton() {
         <div class="field"><label>Username</label><input name="username" required></div>
         <div class="field"><label>Password (min. 6)</label><input name="password" type="password" minlength="6" required></div>
         <div class="field"><label>Nama Pengguna</label><input name="nama" required></div>
-        <div class="field"><label>Peran</label><select name="role"><option value="Editor">Editor (Pengumuman &amp; Galeri)</option><option value="PetugasGaleri">Petugas Galeri (+ Pengumuman)</option><option value="Admin">Admin (Akses Penuh)</option></select></div>
+        <div class="field"><label>Peran</label><select name="role"><option value="Editor">Editor (Pengumuman &amp; Galeri)</option><option value="PetugasGaleri">Petugas Galeri (+ Pengumuman)</option><option value="PenulisKarya">Penulis Karya (hanya Karya Murid miliknya)</option><option value="Admin">Admin (Akses Penuh)</option></select></div>
       </div><div class="form-actions"><button type="submit" class="btn btn--primary">Simpan</button><button type="button" class="btn btn--outline" data-cancel>Batal</button></div></form></div>`;
     box.querySelector("[data-cancel]").addEventListener("click", () => box.innerHTML = "");
     box.querySelector("form").addEventListener("submit", async (e) => {
