@@ -3,7 +3,6 @@
    Halaman khusus Karya Murid. Hanya memuat data yang dibutuhkan
    (karya + profil + pengaturan), bukan seluruh data situs, supaya cepat.
 ========================================================= */
-
 const KARYA_PAGE_SIZE = 12;
 let KARYA_CACHE = [];
 let KARYA_FILTER = "Semua";
