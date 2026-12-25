@@ -21,7 +21,7 @@
     </a>
     <ul class="nav__links" id="nav-links">
       <li><a href="index.html#profil">Profil</a></li>
-      <li><a href="index.html#pengumuman">Pengumuman</a></li>
+      <li><a href="pengumuman.html">Pengumuman</a></li>
       <li><a href="index.html#berita">Berita</a></li>
       <li><a href="index.html#galeri">Galeri</a></li>
       <li><a href="karya.html" aria-current="page"><strong>Karya Murid</strong></a></li>
@@ -56,6 +56,7 @@
   <div class="wrap">
     <span data-nama-sekolah>SMP Negeri 2 Krui</span>
     <span>&copy; <span id="tahun"></span> — Portal Sekolah Digital</span>
+    <span id="online-info"></span>
   </div>
 </footer>
 
@@ -67,11 +68,13 @@
     <h3 id="modal-article-title" style="margin-top:6px;"></h3>
     <img id="modal-article-img" alt="" style="display:none;width:100%;max-height:320px;object-fit:cover;border-radius:6px;margin-top:16px;">
     <div id="modal-article-body" class="richtext-output" style="margin-top:16px;"></div>
+    <div id="karya-social" style="margin-top:20px;"></div>
   </div>
 </div>
 
 <script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
 <script src="js/config.js"></script>
+<script src="js/common.js"></script>
 <script src="js/karya.js"></script>
 </body>
 </html>

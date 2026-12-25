@@ -69,6 +69,7 @@
           <button type="button" class="nav-dropdown__trigger" aria-expanded="false">Akun <span class="caret">▾</span></button>
           <div class="nav-dropdown__menu">
             <button type="button" data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button>
+            <button type="button" data-panel="panel-backup" data-admin-only>Backup &amp; Restore</button>
             <button type="button" data-panel="panel-akun">Akun Saya</button>
           </div>
         </div>
@@ -80,6 +81,7 @@
       </nav>
 
       <div class="admin-topbar__right">
+        <span id="online-info" style="font-size:.78rem;margin-right:10px;"></span>
         <span class="admin-role-pill" id="role-badge"></span>
         <button id="logout-btn" class="admin-btn-outline" type="button">Keluar</button>
         <a href="index.html" class="admin-btn-solid">← Web Utama</a>
@@ -112,6 +114,7 @@
       <div class="admin-mobile-group">
         <div class="admin-mobile-label">Akun</div>
         <button type="button" data-panel="panel-pengguna" data-admin-only>Akun Pengguna</button>
+        <button type="button" data-panel="panel-backup" data-admin-only>Backup &amp; Restore</button>
         <button type="button" data-panel="panel-akun">Akun Saya</button>
       </div>
       <div class="admin-mobile-actions">
@@ -307,6 +310,7 @@
       </div>
       <div id="form-karyamurid"></div>
       <div id="table-karyamurid"></div>
+      <div data-admin-only><h3>Komentar Karya</h3><button type="button" class="btn btn--outline" id="load-comments">Muat komentar</button><div id="comment-admin"></div></div>
     </section>
 
     <section id="panel-pengguna" class="admin-panel">
@@ -319,6 +323,20 @@
     </section>
 
     <!-- AKUN SAYA -->
+    <section id="panel-backup" class="admin-panel">
+      <div class="admin-panel-head"><div><h2>Backup &amp; Restore</h2><p>Unduh seluruh database beserta foto, lalu pulihkan di server baru.</p></div></div>
+      <div id="backup-status" role="status"></div>
+      <div class="form-panel" style="max-width:520px;">
+        <h3>1. Backup</h3>
+        <p>File berisi data pendaftar PPDB dan akun. Simpan di tempat aman.</p>
+        <button type="button" class="btn btn--primary" id="btn-backup">Unduh Backup</button>
+        <h3 style="margin-top:24px;">2. Restore</h3>
+        <p>Seluruh data saat ini akan <strong>ditimpa</strong>, termasuk akun login.</p>
+        <input type="file" id="restore-file" accept=".json">
+        <button type="button" class="btn btn--outline" id="btn-restore">Pulihkan Data</button>
+      </div>
+    </section>
+
     <section id="panel-akun" class="admin-panel">
       <div class="admin-panel-head">
         <div><h2>Akun Saya</h2><p>Ganti password login Anda (menu ini selalu aktif).</p></div>
@@ -374,5 +392,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/common.js"></script>
+<script src="js/backup.js"></script>
 </body>
 </html>

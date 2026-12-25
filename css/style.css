@@ -351,3 +351,11 @@ p { margin: 0; }
 .karya-group-title:first-child { margin-top: 0; }
 .karya-badge { align-self: flex-start; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sage-50); border: 1px solid var(--line); color: var(--teal-700); font-size: 0.72rem; font-weight: 700; }
 .karya-card .card__title { font-size: 1rem; }
+
+.share-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btn-share{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:var(--radius);padding:5px 10px;font:inherit;font-size:.78rem;text-decoration:none;cursor:pointer}
+.btn-share.is-liked{color:#b3261e;border-color:#b3261e}
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.filter-row select,.comment-form input,.comment-form textarea{padding:9px;border:1px solid var(--line);border-radius:var(--radius);font:inherit}
+.comment-form{display:grid;gap:8px;margin-top:10px}
+.comment{border-top:1px solid var(--line);padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}

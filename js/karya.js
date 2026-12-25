@@ -3,10 +3,53 @@
    Halaman khusus Karya Murid. Hanya memuat data yang dibutuhkan
    (karya + profil + pengaturan), bukan seluruh data situs, supaya cepat.
 ========================================================= */
+
 const KARYA_PAGE_SIZE = 12;
 let KARYA_CACHE = [];
 let KARYA_FILTER = "Semua";
 let KARYA_PAGE = 1;
+let STATS = { likes: {}, comments: [] };
+const liked = (id) => { try { return localStorage.getItem("suka_" + id) === "1"; } catch (e) { return false; } };
+const commentsOf = (id) => STATS.comments.filter((c) => String(c.KaryaID) === String(id));
+function socialRow(k) {
+  return `<div class="share-row"><button type="button" class="btn-share ${liked(k.ID) ? "is-liked" : ""}" data-like="${escapeAttr(String(k.ID))}">♥ ${STATS.likes[k.ID] || 0}</button><button type="button" class="btn-share" data-comments="${escapeAttr(String(k.ID))}">💬 ${commentsOf(k.ID).length}</button></div>`;
+}
+async function post(payload) {
+  const r = await (await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })).json();
+  if (!r.success) throw new Error(r.message);
+  return r;
+}
+document.addEventListener("click", async (e) => {
+  const c = e.target.closest("[data-comments]");
+  if (c) return openKarya(c.dataset.comments);
+  const b = e.target.closest("[data-like]");
+  if (!b || b.disabled) return;
+  const id = b.dataset.like, delta = liked(id) ? -1 : 1;
+  b.disabled = true;
+  try {
+    STATS.likes[id] = (await post({ action: "likeKarya", id, delta })).likes;
+    try { localStorage.setItem("suka_" + id, delta === 1 ? "1" : "0"); } catch (err) {}
+    b.classList.toggle("is-liked", delta === 1);
+    drawList();
+    b.textContent = "♥ " + STATS.likes[id];
+  } catch (err) { alert("Gagal: " + err.message); }
+  b.disabled = false;
+});
+function drawSocial(k) {
+  const el = document.getElementById("karya-social");
+  el.innerHTML = socialRow(k) + shareButtons(pageLink("karya.html", "karya", k.ID), k.Judul || "Karya Murid") +
+    `<h4>Komentar</h4>${commentsOf(k.ID).map((c) => `<div class="comment"><strong>${escapeHTML(c.Nama)}</strong> <small>${escapeHTML(c.Tanggal)}</small><br>${escapeHTML(c.Isi)}</div>`).join("") || "<p>Belum ada komentar.</p>"}
+    <form class="comment-form"><input name="nama" placeholder="Nama" maxlength="40" required><textarea name="isi" placeholder="Tulis komentar yang santun" maxlength="500" required></textarea><button class="btn btn--primary">Kirim komentar</button></form>`;
+  el.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector(".btn");
+    btn.disabled = true;
+    try {
+      STATS.comments.push((await post({ action: "addComment", id: k.ID, nama: f.nama.value, isi: f.isi.value })).comment);
+      drawSocial(k); drawList();
+    } catch (err) { alert("Gagal: " + err.message); btn.disabled = false; }
+  };
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   const toggle = document.querySelector(".nav__toggle");
@@ -47,6 +90,8 @@ async function loadKarya() {
     KARYA_CACHE = Array.isArray(karya) ? karya : [];
     drawFilter();
     drawList();
+    openKarya(new URLSearchParams(location.search).get("karya"));
+    get("karyaStats").then((s) => { if (s && s.likes) { STATS = s; drawList(); const k = KARYA_CACHE.find((x) => String(x.ID) === document.getElementById("karya-social").dataset.id); if (k && !document.querySelector("#karya-social textarea")?.value) drawSocial(k); } }).catch(() => {});
   } catch (err) {
     list.innerHTML = emptyState("Gagal memuat karya: " + err.message);
   }
@@ -121,6 +166,8 @@ function drawList() {
           <div class="card__date">${escapeHTML([k.Penulis, k.Tanggal].filter(Boolean).join(" · "))}</div>
           <p class="card__excerpt">${escapeHTML(truncate(stripHTML(k.Isi || ""), 110))}</p>
           <button type="button" class="card__more" data-open-karya="${escapeAttr(String(k.ID))}">Baca karya →</button>
+          ${socialRow(k)}
+          ${shareButtons(pageLink("karya.html", "karya", k.ID), k.Judul || "Karya Murid")}
         </div>
       </article>`;
   });
@@ -156,6 +203,8 @@ function openKarya(id) {
   const img = document.getElementById("modal-article-img");
   if (k.Gambar) { img.src = k.Gambar; img.alt = k.Judul || ""; img.style.display = "block"; } else { img.style.display = "none"; }
   document.getElementById("modal-article-body").innerHTML = sanitizeHTML(k.Isi || "");
+  document.getElementById("karya-social").dataset.id = String(k.ID);
+  drawSocial(k);
   document.getElementById("article-modal").classList.add("is-open");
 }
 

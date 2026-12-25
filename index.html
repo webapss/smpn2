@@ -22,7 +22,7 @@
     <ul class="nav__links" id="nav-links">
       <li data-menu-key="video"><a href="#video">Video</a></li>
       <li data-menu-key="profil"><a href="#profil">Profil</a></li>
-      <li data-menu-key="pengumuman"><a href="#pengumuman">Pengumuman</a></li>
+      <li data-menu-key="pengumuman"><a href="pengumuman.html">Pengumuman</a></li>
       <li data-menu-key="berita"><a href="#berita">Berita</a></li>
       <li data-menu-key="galeri"><a href="#galeri">Galeri</a></li>
       <li data-menu-key="karyamurid"><a href="karya.html">Karya Murid</a></li>
@@ -103,18 +103,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- PENGUMUMAN -->
-  <section id="pengumuman" class="section" data-menu-key="pengumuman">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Papan Informasi</span>
-        <h2>Pengumuman Resmi</h2>
-        <p>Edaran, jadwal akademik, dan pemberitahuan penting dari sekolah.</p>
-      </div>
-      <div id="pengumuman-list"><div class="empty-state">Memuat pengumuman…</div></div>
     </div>
   </section>
 
@@ -282,6 +270,7 @@
   <div class="wrap">
     <span data-nama-sekolah>SMP Negeri 2 Krui</span>
     <span>&copy; <span id="tahun"></span> — Portal Sekolah Digital</span>
+    <span id="online-info"></span>
   </div>
 </footer>
 
@@ -327,6 +316,7 @@
 
 <script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
 <script src="js/config.js"></script>
+<script src="js/common.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
