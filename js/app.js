@@ -8,7 +8,7 @@ const DEFAULT_FEMALE = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xml
 const PEGAWAI_PAGE_SIZE = 6;
 const ALUMNI_PAGE_SIZE = 10;
 const BERITA_PAGE_SIZE = 5;
-const GALERI_PAGE_SIZE = 5; // maksimal 5 foto per halaman
+const GALERI_PAGE_SIZE = 7; // satu baris berisi 7 foto
 
 let PENGUMUMAN_CACHE = [];
 let BERITA_CACHE = [];
@@ -29,7 +29,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initTabs();
   initCalendarTabs();
   initCivitasControls();
-  initPPDBForm();
   ["article-modal", "galeri-modal", "person-modal"].forEach(initModal);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -263,13 +262,12 @@ function renderGaleriGrid() {
     </figure>
   `).join("");
   el.querySelectorAll("[data-open-galeri]").forEach((card) => {
-    card.addEventListener("click", () => {
-      const item = GALERI_CACHE.find((g) => String(g.ID) === card.dataset.openGaleri);
-      if (!item || !item.URLGambar) return;
-      document.getElementById("modal-galeri-img").src = item.URLGambar;
-      document.getElementById("modal-galeri-caption").textContent = [item.Judul, item.Kategori].filter(Boolean).join(" · ");
+    const open = () => {
+      showGaleri(filtered, filtered.findIndex((g) => String(g.ID) === card.dataset.openGaleri));
       document.getElementById("galeri-modal").classList.add("is-open");
-    });
+    };
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
 
   renderPaginationBar(pagEl, GALERI_PAGE, filtered.length, GALERI_PAGE_SIZE, "foto", (next) => {
@@ -277,6 +275,21 @@ function renderGaleriGrid() {
     renderGaleriGrid();
   });
 }
+
+let LIGHTBOX = { list: [], i: 0 };
+function showGaleri(list, i) {
+  LIGHTBOX = { list, i: (i + list.length) % list.length };
+  const g = list[LIGHTBOX.i];
+  document.getElementById("modal-galeri-img").src = g.URLGambar || "";
+  document.getElementById("modal-galeri-caption").textContent = [g.Judul, g.Kategori, `${LIGHTBOX.i + 1}/${list.length}`].filter(Boolean).join(" · ");
+}
+const stepGaleri = (d) => { if (LIGHTBOX.list.length) showGaleri(LIGHTBOX.list, LIGHTBOX.i + d); };
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (b) stepGaleri(Number(b.dataset.step)); });
+document.addEventListener("keydown", (e) => {
+  if (!document.getElementById("galeri-modal").classList.contains("is-open")) return;
+  if (e.key === "ArrowLeft") stepGaleri(-1);
+  if (e.key === "ArrowRight") stepGaleri(1);
+});
 
 function renderGaleriFilter(labels) {
   const el = document.getElementById("galeri-filter");
@@ -515,20 +528,21 @@ function renderPrincipal(pegawaiList) {
   el.style.display = "flex";
 }
 
-function renderSistem(settings) {
+async function renderSistem(settings) {
   const el = document.getElementById("sistem-grid");
   if (!el) return;
   const items = [
-    { label: "Presensi Guru", url: safeUrl(settings.LinkPresensiGuru), desc: "Kehadiran guru & staf digital." },
-    { label: "e-Rapor", url: safeUrl(settings.LinkERapor), desc: "Pengolahan nilai & rapor siswa." },
-    { label: "Browser Ujian", url: safeUrl(settings.LinkUjian), desc: "Ujian sekolah berbasis komputer." },
-    { label: "e-Learning", url: safeUrl(settings.LinkELearning), desc: "Materi, tugas & belajar daring." },
-    { label: "SPMB", url: safeUrl(settings.LinkSPMB), desc: "Seleksi Penerimaan Murid Baru." }
+    { label: "Presensi Guru", icon: "IconPresensi", url: safeUrl(settings.LinkPresensiGuru), desc: "Kehadiran guru & staf digital." },
+    { label: "e-Rapor", icon: "IconERapor", url: safeUrl(settings.LinkERapor), desc: "Pengolahan nilai & rapor siswa." },
+    { label: "Browser Ujian", icon: "IconUjian", url: safeUrl(settings.LinkUjian), desc: "Ujian sekolah berbasis komputer." },
+    { label: "e-Learning", icon: "IconELearning", url: safeUrl(settings.LinkELearning), desc: "Materi, tugas & belajar daring." },
+    { label: "SPMB", icon: "IconSPMB", url: String(settings.Menu_ppdb).toLowerCase() === "false" ? "" : "spmb.html", desc: "Seleksi Penerimaan Murid Baru." }
   ].filter((i) => i.url);
   if (!items.length) { el.innerHTML = emptyState("Tautan sistem belum diisi di menu admin."); return; }
+  const icons = await ICONS;
   el.innerHTML = items.map((i) => `
-    <a class="sistem__card" href="${escapeAttr(i.url)}" target="_blank" rel="noopener">
-      <b>${escapeHTML(i.label)}</b><span>${escapeHTML(i.desc)}</span><em>Buka →</em>
+    <a class="sistem__card" href="${escapeAttr(i.url)}" ${i.url === "spmb.html" ? "" : 'target="_blank" rel="noopener"'}>
+      ${icons[i.icon] ? `<img class="sistem__icon" src="${escapeAttr(icons[i.icon])}" alt="">` : ""}<b>${escapeHTML(i.label)}</b><span>${escapeHTML(i.desc)}</span><em>Buka →</em>
     </a>`).join("");
 }
 
@@ -631,47 +645,6 @@ function initModal(id) {
   const modal = document.getElementById(id);
   if (!modal) return;
   modal.querySelectorAll("[data-modal-close]").forEach((el) => el.addEventListener("click", () => modal.classList.remove("is-open")));
-}
-
-function initPPDBForm() {
-  const form = document.getElementById("ppdb-form");
-  if (!form) return;
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = form.querySelector("button[type=submit]");
-    const msg = document.getElementById("ppdb-msg");
-    msg.textContent = "";
-    msg.className = "form__msg";
-    btn.disabled = true;
-    btn.textContent = "Mengirim…";
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "ppdb",
-          namaLengkap: form.namaLengkap.value.trim(),
-          nisn: form.nisn.value.trim(),
-          asalSekolah: form.asalSekolah.value.trim(),
-          namaOrtu: form.namaOrtu.value.trim(),
-          noHp: form.noHp.value.trim(),
-          alamat: form.alamat.value.trim()
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        msg.textContent = "Pendaftaran berhasil dikirim. Terima kasih!";
-        msg.classList.add("form__msg--ok");
-        form.reset();
-      } else { throw new Error(data.message || "Gagal mengirim."); }
-    } catch (err) {
-      msg.textContent = "Gagal mengirim: " + err.message;
-      msg.classList.add("form__msg--err");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Kirim Pendaftaran";
-    }
-  });
 }
 
 function sanitizeHTML(html) {

@@ -4,7 +4,7 @@
    (karya + profil + pengaturan), bukan seluruh data situs, supaya cepat.
 ========================================================= */
 
-const KARYA_PAGE_SIZE = 12;
+const KARYA_PAGE_SIZE = 6;
 let KARYA_CACHE = [];
 let KARYA_FILTER = "Semua";
 let KARYA_PAGE = 1;
@@ -135,28 +135,16 @@ function drawList() {
     return;
   }
 
-  // Pada tampilan "Semua", urutkan per kategori (lalu terbaru) agar terkelompok rapi.
-  if (KARYA_FILTER === "Semua") {
-    items.sort((a, b) => catOf(a).localeCompare(catOf(b), "id") || new Date(b.Tanggal || 0) - new Date(a.Tanggal || 0));
-  }
+  items.sort((a, b) => new Date(b.Tanggal || 0) - new Date(a.Tanggal || 0));
 
   const totalPages = Math.max(1, Math.ceil(items.length / KARYA_PAGE_SIZE));
   KARYA_PAGE = Math.min(Math.max(1, KARYA_PAGE), totalPages);
   const start = (KARYA_PAGE - 1) * KARYA_PAGE_SIZE;
   const paged = items.slice(start, start + KARYA_PAGE_SIZE);
 
-  let html = "";
-  let lastCat = null;
-  let open = false;
+  let html = '<div class="grid grid--6 karya-grid">';
   paged.forEach((k) => {
     const c = catOf(k);
-    if (KARYA_FILTER === "Semua" && c !== lastCat) {
-      if (open) html += "</div>";
-      html += `<h2 class="karya-group-title">${escapeHTML(c)}</h2><div class="grid grid--4 karya-grid">`;
-      open = true; lastCat = c;
-    } else if (!open) {
-      html += '<div class="grid grid--4 karya-grid">'; open = true;
-    }
     html += `
       <article class="card karya-card">
         ${k.Gambar ? `<div class="card__media"><img src="${escapeAttr(k.Gambar)}" alt="${escapeAttr(k.Judul || "")}" loading="lazy"></div>` : ""}
@@ -167,11 +155,11 @@ function drawList() {
           <p class="card__excerpt">${escapeHTML(truncate(stripHTML(k.Isi || ""), 110))}</p>
           <button type="button" class="card__more" data-open-karya="${escapeAttr(String(k.ID))}">Baca karya →</button>
           ${socialRow(k)}
-          ${shareButtons(pageLink("karya.html", "karya", k.ID), k.Judul || "Karya Murid")}
+          <details><summary class="btn-share">Bagikan</summary>${shareButtons(pageLink("karya.html", "karya", k.ID), k.Judul || "Karya Murid")}</details>
         </div>
       </article>`;
   });
-  if (open) html += "</div>";
+  html += "</div>";
   el.innerHTML = html;
 
   el.querySelectorAll("[data-open-karya]").forEach((btn) => btn.addEventListener("click", () => openKarya(btn.dataset.openKarya)));

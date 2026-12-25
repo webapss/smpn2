@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function imageCells(sheets) {
     const out = [];
     Object.entries(sheets).forEach(([name, rows]) => rows.slice(1).forEach((row) => row.forEach((v, i) => {
-      const isImg = ["Gambar", "URLGambar", "FotoURL"].includes(rows[0][i]) || (name === "Profil" && row[0] === "LogoURL" && i === 1);
+      const isImg = ["Gambar", "URLGambar", "FotoURL"].includes(rows[0][i]) || (name === "Profil" && row[0] === "LogoURL" && i === 1) || (name === "Settings" && String(row[0]).startsWith("Icon") && i === 1);
       if (isImg && /^[\w-]{20,}$/.test(String(v))) out.push([row, i]);
     })));
     return out;

@@ -82,6 +82,7 @@
 
       <div class="admin-topbar__right">
         <span id="online-info" style="font-size:.78rem;margin-right:10px;"></span>
+        <span id="admin-name" style="font-weight:600;margin-right:8px;"></span>
         <span class="admin-role-pill" id="role-badge"></span>
         <button id="logout-btn" class="admin-btn-outline" type="button">Keluar</button>
         <a href="index.html" class="admin-btn-solid">← Web Utama</a>
@@ -152,6 +153,17 @@
           </div>
         </div>
         <div class="form-panel">
+          <h3>Ikon Web Utama</h3>
+          <div class="form-grid">
+            <div class="field"><label>Ikon Web (tab browser)</label><div class="img-field"><img class="img-preview" id="preview-IconWeb" alt=""><div><input type="file" accept="image/*" data-icon="IconWeb"><div class="upload-status" id="status-IconWeb"></div><button type="button" class="btn-link" data-icon-clear="IconWeb">Hapus ikon</button></div></div><input type="hidden" name="IconWeb"></div>
+            <div class="field"><label>Ikon Presensi Guru</label><div class="img-field"><img class="img-preview" id="preview-IconPresensi" alt=""><div><input type="file" accept="image/*" data-icon="IconPresensi"><div class="upload-status" id="status-IconPresensi"></div><button type="button" class="btn-link" data-icon-clear="IconPresensi">Hapus ikon</button></div></div><input type="hidden" name="IconPresensi"></div>
+            <div class="field"><label>Ikon e-Rapor</label><div class="img-field"><img class="img-preview" id="preview-IconERapor" alt=""><div><input type="file" accept="image/*" data-icon="IconERapor"><div class="upload-status" id="status-IconERapor"></div><button type="button" class="btn-link" data-icon-clear="IconERapor">Hapus ikon</button></div></div><input type="hidden" name="IconERapor"></div>
+            <div class="field"><label>Ikon Browser Ujian</label><div class="img-field"><img class="img-preview" id="preview-IconUjian" alt=""><div><input type="file" accept="image/*" data-icon="IconUjian"><div class="upload-status" id="status-IconUjian"></div><button type="button" class="btn-link" data-icon-clear="IconUjian">Hapus ikon</button></div></div><input type="hidden" name="IconUjian"></div>
+            <div class="field"><label>Ikon e-Learning</label><div class="img-field"><img class="img-preview" id="preview-IconELearning" alt=""><div><input type="file" accept="image/*" data-icon="IconELearning"><div class="upload-status" id="status-IconELearning"></div><button type="button" class="btn-link" data-icon-clear="IconELearning">Hapus ikon</button></div></div><input type="hidden" name="IconELearning"></div>
+            <div class="field"><label>Ikon SPMB</label><div class="img-field"><img class="img-preview" id="preview-IconSPMB" alt=""><div><input type="file" accept="image/*" data-icon="IconSPMB"><div class="upload-status" id="status-IconSPMB"></div><button type="button" class="btn-link" data-icon-clear="IconSPMB">Hapus ikon</button></div></div><input type="hidden" name="IconSPMB"></div>
+          </div>
+        </div>
+        <div class="form-panel">
           <h3>Kontak &amp; Embed</h3>
           <div class="form-grid">
             <div class="field field--full"><label>Alamat</label><input name="Alamat" type="text"></div>
@@ -162,7 +174,7 @@
             <div class="field"><label>Instagram</label><input name="Instagram" type="text"></div>
             <div class="field"><label>Facebook</label><input name="Facebook" type="text"></div>
             <div class="field"><label>YouTube</label><input name="YouTube" type="text"></div>
-            <div class="field"><label>Email Panitia PPDB</label><input name="EmailPPDB" type="email"></div>
+            <div class="field"><label>Email Panitia SPMB</label><input name="EmailPPDB" type="email"></div>
             <div class="field"><label>Link Presensi Guru</label><input name="LinkPresensiGuru" type="text"></div>
             <div class="field"><label>Link e-Rapor</label><input name="LinkERapor" type="text"></div>
             <div class="field"><label>Link Browser Ujian</label><input name="LinkUjian" type="text"></div>
@@ -328,7 +340,7 @@
       <div id="backup-status" role="status"></div>
       <div class="form-panel" style="max-width:520px;">
         <h3>1. Backup</h3>
-        <p>File berisi data pendaftar PPDB dan akun. Simpan di tempat aman.</p>
+        <p>File berisi data pendaftar SPMB dan akun. Simpan di tempat aman.</p>
         <button type="button" class="btn btn--primary" id="btn-backup">Unduh Backup</button>
         <h3 style="margin-top:24px;">2. Restore</h3>
         <p>Seluruh data saat ini akan <strong>ditimpa</strong>, termasuk akun login.</p>

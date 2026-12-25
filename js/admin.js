@@ -44,7 +44,7 @@ let ACTIVE_MODAL_CTX = null;
 
 const PROFIL_KEYS = ["NamaSekolah", "LogoURL", "NPSN", "JumlahSiswa", "Sejarah", "Visi", "Misi", "Alamat", "Telepon", "Email"];
 const RICHTEXT_PROFIL_KEYS = ["Sejarah", "Visi", "Misi"];
-const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "GoogleCalendarEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian", "LinkELearning", "LinkSPMB"];
+const SETTINGS_KEYS = ["GoogleMapsEmbedURL", "GoogleCalendarEmbedURL", "Instagram", "Facebook", "YouTube", "EmailPPDB", "LinkPresensiGuru", "LinkERapor", "LinkUjian", "LinkELearning", "LinkSPMB", "IconWeb", "IconPresensi", "IconERapor", "IconUjian", "IconELearning", "IconSPMB"];
 const MENU_ITEMS = [
   { key: "video", label: "Video Beranda", desc: "Pemutar dan playlist YouTube di halaman beranda." },
   { key: "profil", label: "Profil Sekolah", desc: "Sejarah, visi, misi, dan kepala sekolah." },
@@ -52,7 +52,7 @@ const MENU_ITEMS = [
   { key: "berita", label: "Berita", desc: "Liputan dan artikel kegiatan sekolah." },
   { key: "galeri", label: "Galeri Kegiatan", desc: "Dokumentasi foto kegiatan." },
   { key: "karyamurid", label: "Karya Murid", desc: "Halaman khusus tulisan hasil karya siswa per kategori." },
-  { key: "ppdb", label: "PPDB Online", desc: "Formulir pendaftaran siswa baru." },
+  { key: "ppdb", label: "SPMB Online", desc: "Formulir pendaftaran siswa baru." },
   { key: "civitas", label: "Civitas (Pegawai & Alumni)", desc: "Direktori pegawai dan alumni beserta testimoni." },
   { key: "sistem", label: "Akses Sistem Sekolah", desc: "Tautan Presensi, e-Rapor, dan Ujian." },
   { key: "kontak", label: "Kontak, Peta & Kalender", desc: "Informasi kontak, Google Maps, dan kalender." }
@@ -216,6 +216,7 @@ function initLoginForm() {
       localStorage.setItem("admin_token", TOKEN);
       localStorage.setItem("admin_role", CURRENT_ROLE);
       localStorage.setItem("admin_username", CURRENT_USERNAME);
+      localStorage.setItem("admin_nama", data.nama || "");
       showDashboard();
     } else {
       document.getElementById("login-alert").innerHTML = alertBox("err", data.message || "Login gagal.");
@@ -225,7 +226,7 @@ function initLoginForm() {
 
 function doLogout() {
   apiPost({ action: "logout" }).catch(() => {});
-  ["admin_token", "admin_role", "admin_username"].forEach((k) => localStorage.removeItem(k));
+  ["admin_token", "admin_role", "admin_username", "admin_nama"].forEach((k) => localStorage.removeItem(k));
   TOKEN = "";
   location.reload();
 }
@@ -250,6 +251,7 @@ function showDashboard() {
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("admin-shell").style.display = "block";
   const isAdmin = CURRENT_ROLE === "Admin";
+  document.getElementById("admin-name").textContent = "Halo, " + (localStorage.getItem("admin_nama") || CURRENT_USERNAME);
   document.getElementById("role-badge").textContent = ROLE_LABELS[CURRENT_ROLE] || CURRENT_ROLE;
   document.querySelectorAll("[data-admin-only]").forEach((el) => { el.style.display = isAdmin ? "" : "none"; });
   document.querySelectorAll("[data-non-admin-only]").forEach((el) => { el.style.display = isAdmin ? "none" : ""; });
@@ -372,6 +374,9 @@ async function loadProfilForm() {
     if (!input) return;
     const val = (PROFIL_KEYS.includes(k) ? rawProfil[k] : settings[k]) || "";
     input.value = val;
+    if (k.startsWith("Icon") && val) apiPost({ action: "backupFile", id: val }).then((r) => {
+      if (r.success) document.getElementById("preview-" + k).src = "data:" + r.file.mimeType + ";base64," + r.file.base64;
+    });
     if (richEditors[k]) richEditors[k].root.innerHTML = val;
   });
   MENU_SETTINGS = {};
@@ -946,3 +951,30 @@ function compressImage(file, maxWidth = 1000, quality = 0.82) {
 function alertBox(kind, text) { return '<div class="alert alert--' + kind + '">' + escapeHTML(text) + "</div>"; }
 function escapeHTML(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function escapeAttr(s) { return escapeHTML(s).replace(/"/g, "&quot;"); }
+
+/* Unggah ikon (PNG agar latar transparan tetap terjaga) */
+document.addEventListener("change", async (e) => {
+  const key = e.target.dataset.icon, file = key && e.target.files[0];
+  if (!file) return;
+  const status = document.getElementById("status-" + key);
+  status.textContent = "Mengunggah…";
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 192 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/png");
+    const r = await apiPost({ action: "uploadImage", base64: url.split(",")[1], mimeType: "image/png", filename: key + ".png", category: "profil" });
+    if (!r.success) throw new Error(r.message);
+    document.querySelector('#profil-form [name="' + key + '"]').value = r.id;
+    document.getElementById("preview-" + key).src = url;
+    status.textContent = "Berhasil. Klik Simpan Perubahan.";
+  } catch (err) { status.textContent = "Gagal: " + err.message; }
+});
+document.addEventListener("click", (e) => {
+  const key = e.target.dataset.iconClear;
+  if (!key) return;
+  document.querySelector('#profil-form [name="' + key + '"]').value = "";
+  document.getElementById("preview-" + key).removeAttribute("src");
+  document.getElementById("status-" + key).textContent = "Dihapus. Klik Simpan Perubahan.";
+});

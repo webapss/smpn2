@@ -24,6 +24,7 @@
       <li><a href="pengumuman.html" aria-current="page"><strong>Pengumuman</strong></a></li>
       <li><a href="index.html#berita">Berita</a></li>
       <li><a href="index.html#galeri">Galeri</a></li>
+      <li><a href="spmb.html">SPMB</a></li>
       <li><a href="karya.html" >Karya Murid</a></li>
       <li><a href="index.html#kontak">Kontak</a></li>
     </ul>
@@ -35,13 +36,14 @@
 </header>
 
 <main>
-  <section class="section"><div class="wrap">
+  <section class="section"><div class="wrap wrap--wide">
     <span class="eyebrow">Papan Informasi</span><h1>Pengumuman Resmi</h1>
     <div class="filter-row">
       <select id="f-bulan" aria-label="Bulan"><option value="">Semua bulan</option></select>
       <select id="f-tahun" aria-label="Tahun"><option value="">Semua tahun</option></select>
     </div>
-    <div id="list"><div class="empty-state">Memuat pengumuman…</div></div>
+    <div id="list" class="grid grid--6"><div class="empty-state">Memuat pengumuman…</div></div>
+    <div id="pager" class="pagination"></div>
   </div></section>
 </main>
 

@@ -1,3 +1,11 @@
+/* Ikon web (diunggah admin) */
+const ICONS = !document.getElementById("admin-shell") && API_URL.indexOf("ISI_URL_") !== 0
+  ? fetch(API_URL + "?action=icons").then((r) => r.json()).catch(() => ({})) : Promise.resolve({});
+ICONS.then((i) => {
+  if (!i.IconWeb) return;
+  const l = document.createElement("link"); l.rel = "icon"; l.href = i.IconWeb; document.head.appendChild(l);
+});
+
 /* Pengunjung online & tombol bagikan (dipakai semua halaman) */
 (function () {
   let sid;

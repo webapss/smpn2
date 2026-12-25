@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPMB — SMP Negeri 2 Krui</title>
+<meta name="description" content="Pendaftaran SPMB online SMP Negeri 2 Krui.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a href="index.html" class="nav__brand">
+      <span class="nav__brand-mark" id="brand-mark">S2</span>
+      <img id="brand-logo" class="nav__brand-logo" alt="Logo sekolah" style="display:none;">
+      <span data-nama-sekolah>SMP NEGERI 2 KRUI</span>
+    </a>
+    <ul class="nav__links" id="nav-links">
+      <li><a href="index.html#profil">Profil</a></li>
+      <li><a href="pengumuman.html">Pengumuman</a></li>
+      <li><a href="index.html#berita">Berita</a></li>
+      <li><a href="index.html#galeri">Galeri</a></li>
+      <li><a href="karya.html" >Karya Murid</a></li>
+      <li><a href="index.html#kontak">Kontak</a></li>
+    </ul>
+    <a href="index.html" class="nav__admin">← Web Utama</a>
+    <button class="nav__toggle" aria-label="Buka menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section id="ppdb" class="section ppdb">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Seleksi Penerimaan Murid Baru</span>
+        <h2>Pendaftaran SPMB Online</h2>
+        <p>Isi formulir di bawah ini untuk mendaftar. Panitia akan menghubungi melalui nomor yang didaftarkan.</p>
+      </div>
+      <p id="spmb-link"></p>
+      <div class="ppdb__layout">
+        <ol class="ppdb__steps">
+          <li><b>1</b><span>Isi formulir pendaftaran dengan data yang benar.</span></li>
+          <li><b>2</b><span>Panitia memverifikasi data dalam 1–3 hari kerja.</span></li>
+          <li><b>3</b><span>Hasil verifikasi diinformasikan melalui telepon atau WhatsApp.</span></li>
+        </ol>
+        <form id="ppdb-form" class="form">
+          <div class="form__row">
+            <div class="field"><label for="namaLengkap">Nama Lengkap</label><input id="namaLengkap" name="namaLengkap" type="text" required></div>
+            <div class="field"><label for="nisn">NISN</label><input id="nisn" name="nisn" type="text" required></div>
+          </div>
+          <div class="form__row">
+            <div class="field"><label for="asalSekolah">Asal Sekolah</label><input id="asalSekolah" name="asalSekolah" type="text" required></div>
+            <div class="field"><label for="namaOrtu">Nama Orang Tua/Wali</label><input id="namaOrtu" name="namaOrtu" type="text" required></div>
+          </div>
+          <div class="form__row">
+            <div class="field"><label for="noHp">No. HP/WhatsApp</label><input id="noHp" name="noHp" type="tel" required></div>
+            <div class="field"><label for="alamat">Alamat</label><input id="alamat" name="alamat" type="text" required></div>
+          </div>
+          <button type="submit" class="btn btn--primary">Kirim Pendaftaran</button>
+          <p id="ppdb-msg" class="form__msg"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span data-nama-sekolah>SMP Negeri 2 Krui</span>
+    <span>&copy; <span id="tahun"></span> — Portal Sekolah Digital</span>
+    <span id="online-info"></span>
+  </div>
+</footer>
+
+<script>document.getElementById("tahun").textContent = new Date().getFullYear();</script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/spmb.js"></script>
+</body>
+</html>

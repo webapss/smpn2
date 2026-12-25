@@ -1,4 +1,5 @@
-let DATA = [];
+let DATA = [], PAGE = 1;
+const SIZE = 6;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -13,15 +14,20 @@ function clean(html) {
 function draw() {
   const m = $("f-bulan").value, y = $("f-tahun").value;
   const items = DATA.filter((p) => (!y || String(p.Tanggal).slice(0, 4) === y) && (!m || String(p.Tanggal).slice(5, 7) === m));
-  $("list").innerHTML = items.map((p) => `
-    <article class="announcement-row"><div>
-      <div class="announcement-row__meta">${esc([p.Tanggal, p.Penulis].filter(Boolean).join(" · "))}</div>
-      <h3 class="announcement-row__title">${esc(p.Judul)}</h3>
-      <p class="announcement-row__excerpt">${esc(clean(p.Isi).textContent.slice(0, 160))}</p>
-      <button type="button" class="card__more" data-open="${esc(p.ID)}">Baca pengumuman →</button>
-      ${shareButtons(pageLink("pengumuman.html", "id", p.ID), p.Judul || "Pengumuman")}
-    </div>${p.Gambar ? `<img class="announcement-row__thumb" src="${esc(p.Gambar)}" alt="">` : ""}</article>`).join("")
-    || '<div class="empty-state">Tidak ada pengumuman pada periode ini.</div>';
+  const total = Math.ceil(items.length / SIZE);
+  PAGE = Math.min(PAGE, total || 1);
+  $("list").innerHTML = items.slice((PAGE - 1) * SIZE, PAGE * SIZE).map((p) => `
+    <article class="card">
+      ${p.Gambar ? `<div class="card__media"><img src="${esc(p.Gambar)}" alt="" loading="lazy"></div>` : ""}
+      <div class="card__body">
+        <div class="card__date">${esc([p.Tanggal, p.Penulis].filter(Boolean).join(" · "))}</div>
+        <h3 class="card__title">${esc(p.Judul)}</h3>
+        <p class="card__excerpt">${esc(clean(p.Isi).textContent.slice(0, 90))}</p>
+        <button type="button" class="card__more" data-open="${esc(p.ID)}">Baca →</button>
+        <details><summary class="btn-share">Bagikan</summary>${shareButtons(pageLink("pengumuman.html", "id", p.ID), p.Judul || "Pengumuman")}</details>
+      </div></article>`).join("") || '<div class="empty-state">Tidak ada pengumuman pada periode ini.</div>';
+  $("pager").innerHTML = total > 1 ? '<div class="pagination__btns">' + Array.from({ length: total }, (_, i) =>
+    `<button type="button" class="pagination__btn${i + 1 === PAGE ? " is-active" : ""}" data-pg="${i + 1}">${i + 1}</button>`).join("") + "</div>" : "";
 }
 function openItem(id) {
   const p = DATA.find((x) => String(x.ID) === String(id));
@@ -39,7 +45,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll("[data-modal-close]").forEach((el) => el.onclick = () => $("article-modal").classList.remove("is-open"));
   $("list").onclick = (e) => { const b = e.target.closest("[data-open]"); if (b) openItem(b.dataset.open); };
   BULAN.forEach((n, i) => $("f-bulan").add(new Option(n, String(i + 1).padStart(2, "0"))));
-  $("f-bulan").onchange = $("f-tahun").onchange = draw;
+  $("f-bulan").onchange = $("f-tahun").onchange = () => { PAGE = 1; draw(); };
+  $("pager").onclick = (e) => { if (e.target.dataset.pg) { PAGE = Number(e.target.dataset.pg); draw(); } };
   try {
     const get = (a) => fetch(API_URL + "?action=" + a).then((r) => r.json());
     const [list, profil, settings] = await Promise.all([get("pengumuman"), get("profil"), get("settings")]);
